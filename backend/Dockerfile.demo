@@ -1,0 +1,21 @@
+FROM python:3.11-slim
+
+WORKDIR /app/backend
+
+COPY backend/requirements-demo.txt /tmp/requirements-demo.txt
+RUN pip install --no-cache-dir -r /tmp/requirements-demo.txt \
+    && rm /tmp/requirements-demo.txt
+
+COPY --chown=10001:10001 backend/main.py backend/enhanced_rag.py backend/translator.py backend/personalization.py backend/audio_module.py backend/cache_module.py backend/kb_refresh.py backend/kb_scheduler.py backend/atomic_json.py /app/backend/
+COPY --chown=10001:10001 backend/app/ /app/backend/app/
+COPY --chown=10001:10001 backend/procedural/ /app/backend/procedural/
+COPY --chown=10001:10001 backend/retrieval/ /app/backend/retrieval/
+COPY --chown=10001:10001 backend/trust/ /app/backend/trust/
+COPY --chown=10001:10001 data/source_registry.json /app/data/source_registry.json
+
+RUN mkdir -p /app/data/procedural/feedback /app/data/kb_versions /app/data/audio /app/data/tts_cache \
+    && chown -R 10001:10001 /app/data
+
+USER 10001:10001
+EXPOSE 8000
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]

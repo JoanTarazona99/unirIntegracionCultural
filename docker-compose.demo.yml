@@ -1,0 +1,32 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile.demo
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      ENVIRONMENT: testing
+      DEBUG: "false"
+      RETRIEVAL_MODE: keyword
+      ENABLE_SEMANTIC_SEARCH: "false"
+      ENABLE_KB_SCHEDULER: "false"
+      ENABLE_EXTERNAL_SEARCH: "false"
+      ENABLE_PUBLIC_SOURCE_ACQUISITION: "false"
+      ENABLE_REDIS: "false"
+      ENABLE_DATABASE: "false"
+      DATABASE_URL: "memory://"
+      RAG_DEBUG: "0"
+      LOG_RAW_QUERIES: "0"
+      LOG_RAW_RAG_PAYLOADS: "0"
+    volumes:
+      - demo_feedback:/app/data/procedural/feedback
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).close()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  demo_feedback:
