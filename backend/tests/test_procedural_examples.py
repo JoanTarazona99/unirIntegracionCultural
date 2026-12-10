@@ -31,22 +31,34 @@ def test_three_persisted_examples_are_complete_and_traceable():
 
 def test_partial_real_source_diagnostics_fail_closed():
     cases = json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))
-    generator = ProcedureGenerator()
     evaluator = ProcedureEvaluator()
 
     for case in cases:
+        chunk_id = f"diagnostic::{case['case_id']}"
+        generator = ProcedureGenerator({
+            chunk_id: {
+                "title": case["source_title"],
+                "source_url": case["source_url"],
+                "procedure_type": case["procedure_type"],
+                "source_trust": 0.9,
+                "rationale": "Synthetic test review, not a source review",
+                "reviewed": True,
+                "reviewed_by": "test",
+                "reviewed_date": "2026-01-01",
+            }
+        })
         recommendation = generator.generate_steps(
             case["procedure_type"],
             [
                 {
-                    "id": f"diagnostic::{case['case_id']}",
+                    "id": chunk_id,
                     "source": case["source"],
                     "source_url": case["source_url"],
                     "title": case["source_title"],
                     "content": case["documented_excerpt"],
-                    "evidence_confidence": 0.6,
                 }
             ],
+            query=case["source_title"],
             correlation_id=case["case_id"],
         )
         evaluation = evaluator.evaluate(recommendation)

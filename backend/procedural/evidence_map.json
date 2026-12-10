@@ -1,0 +1,442 @@
+{
+  "КубГУ::0": {
+    "title": "Приём иностранных студентов",
+    "procedure_type": "enrollment",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"Приём иностранных студентов\": tipo enrollment. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision.",
+    "source_url": "https://kubsu.ru",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "КубГУ::1": {
+    "title": "Общежитие и проживание",
+    "procedure_type": "housing",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"Общежитие и проживание\": tipo housing. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision.",
+    "source_url": "https://kubsu.ru",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "КубГУ::2": {
+    "title": "Академическая информация",
+    "procedure_type": "enrollment",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"Академическая информация\": tipo enrollment. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision.",
+    "source_url": "https://kubsu.ru",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "КубГУ::3": {
+    "title": "Расположение и контактная информация КубГУ",
+    "procedure_type": "other",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"Расположение и контактная информация КубГУ\": tipo other. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision.",
+    "source_url": "https://kubsu.ru",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "КубГУ::4": {
+    "title": "Matrícula y costos académicos",
+    "procedure_type": "enrollment",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"Matrícula y costos académicos\": tipo enrollment. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision.",
+    "source_url": "https://kubsu.ru",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "МВД РФ::0": {
+    "title": "Регистрация по месту пребывания",
+    "procedure_type": "registration",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"Регистрация по месту пребывания\": tipo registration. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision.",
+    "source_url": "https://мвд.рф",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "МВД РФ::1": {
+    "title": "Типы виз",
+    "procedure_type": "visa",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"Типы виз\": tipo visa. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision.",
+    "source_url": "https://мвд.рф",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "МВД РФ::2": {
+    "title": "Права и обязанности",
+    "procedure_type": "migration",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"Права и обязанности\": tipo migration. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision.",
+    "source_url": "https://мвд.рф",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "МФЦ::0": {
+    "title": "Регистрация иностранцев",
+    "procedure_type": "registration",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"Регистрация иностранцев\": tipo registration. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision.",
+    "source_url": "https://mfc.krasnodar.ru",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "МФЦ::1": {
+    "title": "Полиса ОМС (медицинское страхование)",
+    "procedure_type": "other",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"Полиса ОМС (медицинское страхование)\": tipo other. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision.",
+    "source_url": "https://mfc.krasnodar.ru",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "МФЦ::2": {
+    "title": "Справки и свидетельства",
+    "procedure_type": "other",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"Справки и свидетельства\": tipo other. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision.",
+    "source_url": "https://mfc.krasnodar.ru",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "Госуслуги::0": {
+    "title": "Регистрация на портале для иностранцев",
+    "procedure_type": "other",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"Регистрация на портале для иностранцев\": tipo other. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision.",
+    "source_url": "https://www.gosuslugi.ru",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "Госуслуги::1": {
+    "title": "Электронная запись на приём",
+    "procedure_type": "other",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"Электронная запись на приём\": tipo other. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision.",
+    "source_url": "https://www.gosuslugi.ru",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "Госуслуги::2": {
+    "title": "Тип визы Student visa Тип студенческой визы",
+    "procedure_type": "visa",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"Тип визы Student visa Тип студенческой визы\": tipo visa. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision.",
+    "source_url": "https://www.gosuslugi.ru",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "FAQ::0": {
+    "title": "¿Dónde está el MFC? Где находится МФЦ?",
+    "procedure_type": "other",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"¿Dónde está el MFC? Где находится МФЦ?\": tipo other. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision. Comprobacion externa 2026-12-10: GET y HEAD HTTP 404; URL pendiente de sustitucion y revision.",
+    "source_url": "https://kubsu.ru/faq",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "FAQ::1": {
+    "title": "¿Cómo me registro? Как пройти регистрацию?",
+    "procedure_type": "registration",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"¿Cómo me registro? Как пройти регистрацию?\": tipo registration. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision. Comprobacion externa 2026-12-10: GET y HEAD HTTP 404; URL pendiente de sustitucion y revision.",
+    "source_url": "https://kubsu.ru/faq",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "FAQ::2": {
+    "title": "¿Información sobre dormitorio? Информация о общежитии",
+    "procedure_type": "housing",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"¿Información sobre dormitorio? Информация о общежитии\": tipo housing. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision. Comprobacion externa 2026-12-10: GET y HEAD HTTP 404; URL pendiente de sustitucion y revision.",
+    "source_url": "https://kubsu.ru/faq",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "FAQ::3": {
+    "title": "¿Cómo conseguir póliza médica? Как получить медицинский полис?",
+    "procedure_type": "other",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"¿Cómo conseguir póliza médica? Как получить медицинский полис?\": tipo other. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision. Comprobacion externa 2026-12-10: GET y HEAD HTTP 404; URL pendiente de sustitucion y revision.",
+    "source_url": "https://kubsu.ru/faq",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "FAQ::4": {
+    "title": "¿Qué nivel de ruso necesito? Какой уровень русского языка нужен?",
+    "procedure_type": "enrollment",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"¿Qué nivel de ruso necesito? Какой уровень русского языка нужен?\": tipo enrollment. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision. Comprobacion externa 2026-12-10: GET y HEAD HTTP 404; URL pendiente de sustitucion y revision.",
+    "source_url": "https://kubsu.ru/faq",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "ГУВМ МВД::0": {
+    "title": "Миграционная карта / Tarjeta de migración",
+    "procedure_type": "migration",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"Миграционная карта / Tarjeta de migración\": tipo migration. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision.",
+    "source_url": "https://мвд.рф/mvd/structure1/Glavnie_upravlenija/guvm",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "ГУВМ МВД::1": {
+    "title": "Продление визы / Prórroga de la visa de estudiante",
+    "procedure_type": "visa",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"Продление визы / Prórroga de la visa de estudiante\": tipo visa. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision.",
+    "source_url": "https://мвд.рф/mvd/structure1/Glavnie_upravlenija/guvm",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "ГУВМ МВД::2": {
+    "title": "Патент и разрешение на работу / Permiso de trabajo",
+    "procedure_type": "other",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"Патент и разрешение на работу / Permiso de trabajo\": tipo other. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision.",
+    "source_url": "https://мвд.рф/mvd/structure1/Glavnie_upravlenija/guvm",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "Здравоохранение::0": {
+    "title": "Медицинский осмотр / Examen médico obligatorio",
+    "procedure_type": "other",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"Медицинский осмотр / Examen médico obligatorio\": tipo other. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision.",
+    "source_url": "https://www.rospotrebnadzor.ru",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "Здравоохранение::1": {
+    "title": "Поликлиника и врач / Policlínica y médico",
+    "procedure_type": "other",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"Поликлиника и врач / Policlínica y médico\": tipo other. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision.",
+    "source_url": "https://www.rospotrebnadzor.ru",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "Банк::0": {
+    "title": "Открытие счёта / Abrir una cuenta bancaria",
+    "procedure_type": "other",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"Открытие счёта / Abrir una cuenta bancaria\": tipo other. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision.",
+    "source_url": "https://www.sberbank.ru",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "Банк::1": {
+    "title": "Оплата и переводы / Pagos y transferencias",
+    "procedure_type": "other",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"Оплата и переводы / Pagos y transferencias\": tipo other. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision.",
+    "source_url": "https://www.sberbank.ru",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "Документы РФ::0": {
+    "title": "ИНН - número de contribuyente",
+    "procedure_type": "other",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"ИНН - número de contribuyente\": tipo other. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision.",
+    "source_url": "https://www.nalog.gov.ru",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "Документы РФ::1": {
+    "title": "СНИЛС - seguro social",
+    "procedure_type": "other",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"СНИЛС - seguro social\": tipo other. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision.",
+    "source_url": "https://www.nalog.gov.ru",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "Транспорт::0": {
+    "title": "Городской транспорт / Transporte urbano",
+    "procedure_type": "other",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"Городской транспорт / Transporte urbano\": tipo other. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision.",
+    "source_url": "https://transport.krd.ru",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "Транспорт::1": {
+    "title": "Такси и каршеринг / Taxi y coche compartido",
+    "procedure_type": "other",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"Такси и каршеринг / Taxi y coche compartido\": tipo other. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision.",
+    "source_url": "https://transport.krd.ru",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "Мобильная связь::0": {
+    "title": "SIM-карта / Comprar una tarjeta SIM",
+    "procedure_type": "other",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"SIM-карта / Comprar una tarjeta SIM\": tipo other. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision.",
+    "source_url": "https://www.mts.ru",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "Мобильная связь::1": {
+    "title": "Тарифы и интернет / Tarifas e internet",
+    "procedure_type": "other",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"Тарифы и интернет / Tarifas e internet\": tipo other. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision.",
+    "source_url": "https://www.mts.ru",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "Безопасность::0": {
+    "title": "Телефоны экстренных служб / Números de emergencia",
+    "procedure_type": "other",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"Телефоны экстренных служб / Números de emergencia\": tipo other. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision.",
+    "source_url": "https://мчс.рф",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "Безопасность::1": {
+    "title": "Потеря документов / Pérdida de documentos",
+    "procedure_type": "migration",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"Потеря документов / Pérdida de documentos\": tipo migration. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision.",
+    "source_url": "https://мчс.рф",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "Стипендии::0": {
+    "title": "Виды стипендий / Tipos de becas",
+    "procedure_type": "other",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"Виды стипендий / Tipos de becas\": tipo other. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision.",
+    "source_url": "https://kubsu.ru",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "Адаптация::0": {
+    "title": "Советы по адаптации / Consejos de adaptación",
+    "procedure_type": "other",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"Советы по адаптации / Consejos de adaptación\": tipo other. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision.",
+    "source_url": "https://kubsu.ru",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "Адаптация::1": {
+    "title": "Праздники и традиции / Fiestas y tradiciones",
+    "procedure_type": "other",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"Праздники и традиции / Fiestas y tradiciones\": tipo other. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision.",
+    "source_url": "https://kubsu.ru",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "Русский язык::0": {
+    "title": "Сертификат ТРКИ / Certificado TRKI",
+    "procedure_type": "enrollment",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"Сертификат ТРКИ / Certificado TRKI\": tipo enrollment. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision.",
+    "source_url": "https://kubsu.ru",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "Русский язык::1": {
+    "title": "Exámenes de idiomas internacionales / Международные экзамены",
+    "procedure_type": "enrollment",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"Exámenes de idiomas internacionales / Международные экзамены\": tipo enrollment. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision.",
+    "source_url": "https://kubsu.ru",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "Жильё::0": {
+    "title": "Аренда квартиры / Alquilar un apartamento",
+    "procedure_type": "housing",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"Аренда квартиры / Alquilar un apartamento\": tipo housing. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision.",
+    "source_url": "https://kubsu.ru",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "Питание::0": {
+    "title": "Столовая и кафе / Comedor y cafeterías",
+    "procedure_type": "other",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"Столовая и кафе / Comedor y cafeterías\": tipo other. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision.",
+    "source_url": "https://kubsu.ru",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "Документы::0": {
+    "title": "Трудовая книжка и документы / Documentos legales",
+    "procedure_type": "other",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"Трудовая книжка и документы / Documentos legales\": tipo other. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision.",
+    "source_url": "https://мвд.рф",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "Документы::1": {
+    "title": "Lugares para traducción notarial / Dónde traducir documentos",
+    "procedure_type": "other",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"Lugares para traducción notarial / Dónde traducir documentos\": tipo other. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision.",
+    "source_url": "https://мвд.рф",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  },
+  "Документы::2": {
+    "title": "СНИЛС и ИНН / Números de identificación fiscal",
+    "procedure_type": "other",
+    "source_trust": 0.0,
+    "rationale": "Propuesta provisional basada en el titulo \"СНИЛС и ИНН / Números de identificación fiscal\": tipo other. Confianza 0.0 solo como marcador; URL del corpus sin verificacion externa. Pendiente de revision.",
+    "source_url": "https://мвд.рф",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
+  }
+}

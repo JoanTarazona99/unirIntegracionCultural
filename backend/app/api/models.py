@@ -201,6 +201,8 @@ class ProcedureStep(BaseModel):
     source_url: str
     source_title: str
     evidence_confidence: float = Field(ge=0.0, le=1.0)
+    source_trust: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    query_relevance: Optional[float] = Field(default=None, ge=0.0, le=1.0)
     evidence_chunk_ids: List[str] = Field(default_factory=list)
     source_version_id: Optional[str] = None
 

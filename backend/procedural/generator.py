@@ -2,14 +2,64 @@
 
 from __future__ import annotations
 
+from datetime import date
+import json
+import math
+from pathlib import Path
 import re
-from typing import Dict, Iterable, List, Optional, Tuple
+from typing import Dict, Iterable, List, Mapping, Optional, Tuple
+from urllib.parse import urlsplit
 
 from app.api.models import ProcedureStep, ProceduralRecommendation
+from app.config.logging_config import get_logger
+from trust.hallucination import assess_evidence_sufficiency
+
+
+# Uncalibrated hypotheses, not probabilities or evidence of source reliability.
+# These are per-chunk admission thresholds; ProcedureEvaluator separately requires
+# mean step evidence >= 0.6, so admitting a chunk does not guarantee completion.
+MIN_SOURCE_TRUST = 0.5
+MIN_QUERY_RELEVANCE = 0.5
+EVIDENCE_MAP_PATH = Path(__file__).with_name("evidence_map.json")
+logger = get_logger(__name__)
 
 
 class ProcedureGenerator:
     """Deterministic extractor; templates provide structure, never facts."""
+
+    def __init__(self, evidence_map: Optional[Mapping[str, Dict]] = None):
+        if evidence_map is None:
+            try:
+                with EVIDENCE_MAP_PATH.open(encoding="utf-8") as file:
+                    evidence_map = json.load(file)
+            except FileNotFoundError as error:
+                logger.warning(
+                    "procedural_evidence_map_unavailable",
+                    reason="missing", error_type=type(error).__name__,
+                )
+                evidence_map = {}
+            except OSError as error:
+                logger.warning(
+                    "procedural_evidence_map_unavailable",
+                    reason="unreadable", error_type=type(error).__name__,
+                )
+                evidence_map = {}
+            except UnicodeError as error:
+                logger.warning(
+                    "procedural_evidence_map_unavailable",
+                    reason="invalid_encoding", error_type=type(error).__name__,
+                )
+                evidence_map = {}
+            except (ValueError, RecursionError) as error:
+                logger.warning(
+                    "procedural_evidence_map_unavailable",
+                    reason="invalid_json", error_type=type(error).__name__,
+                )
+                evidence_map = {}
+        if not isinstance(evidence_map, Mapping):
+            logger.warning("procedural_evidence_map_unavailable", reason="invalid_root")
+            evidence_map = {}
+        self.evidence_map = evidence_map
 
     _NUMBERED_RE = re.compile(r"^\s*(\d+)[.)]\s+(.+?)\s*$")
     _BULLET_RE = re.compile(r"^\s*[-*•]\s+(.+?)\s*$")
@@ -62,7 +112,6 @@ class ProcedureGenerator:
             "title": getattr(chunk, "title", ""),
             "content": getattr(chunk, "content", ""),
             "source_url": getattr(chunk, "source_url", None),
-            "evidence_confidence": metadata.get("evidence_confidence", 0.6),
             "metadata": metadata,
         }
 
@@ -168,17 +217,73 @@ class ProcedureGenerator:
 
         return actions, documents, deadline_text, responsible_entity
 
-    @staticmethod
-    def _confidence(chunk: Dict) -> float:
-        raw = chunk.get(
-            "evidence_confidence",
-            chunk.get("relevance", chunk.get("score", 0.6)),
+    @classmethod
+    def _query_relevance(cls, query: str, chunk: Dict, procedure_type: str) -> float:
+        if not query.strip():
+            return 0.0
+        # Exclude retrieval scores: RRF is a ranking signal, not confidence.
+        text_only = {key: chunk.get(key, "") for key in ("title", "content", "source")}
+        assessment = assess_evidence_sufficiency(query, [text_only], retrieval_top_k=1)
+        _, documents, deadline, entity = cls._extract_chunk(chunk)
+        slots = (documents, deadline, entity) if procedure_type != "other" else ()
+        slot_coverage = sum(bool(slot) for slot in slots) / len(slots) if slots else 0.0
+        return assessment.query_term_coverage * (
+            0.5 + 0.25 * assessment.query_entity_coverage + 0.25 * slot_coverage
         )
+
+    def assess_chunk(self, chunk, procedure_type: str, query: str) -> Dict:
+        """Assess one chunk independently of retrieval ranking and caller-supplied scores."""
+        chunk = self._as_dict(chunk)
+        chunk_id = str(chunk.get("id") or chunk.get("chunk_id") or "").strip()
+        title = str(chunk.get("title") or "").strip()
+        url = chunk.get("source_url") or chunk.get("url")
+        relevance = self._query_relevance(query, chunk, procedure_type)
+        result = {"admissible": False, "source_trust": None, "query_relevance": relevance}
+        entry = self.evidence_map.get(chunk_id)
+        if not isinstance(entry, dict) or entry.get("reviewed") is not True:
+            return result
+        if not isinstance(url, str):
+            return result
         try:
-            score = float(raw)
+            parsed = urlsplit(url)
+            valid_url = parsed.scheme in {"http", "https"} and bool(parsed.hostname)
+        except ValueError:
+            valid_url = False
+        if not valid_url:
+            return result
+        if (
+            not chunk_id or not title or entry.get("title") != title
+            or entry.get("source_url") != url
+            or entry.get("procedure_type") != procedure_type
+            or not isinstance(entry.get("reviewed_by"), str)
+            or not entry["reviewed_by"].strip()
+            or not isinstance(entry.get("rationale"), str)
+            or not entry["rationale"].strip()
+        ):
+            return result
+        try:
+            date.fromisoformat(entry.get("reviewed_date", ""))
         except (TypeError, ValueError):
-            score = 0.5
-        return max(0.0, min(1.0, score))
+            return result
+        trust = entry.get("source_trust")
+        if isinstance(trust, bool) or not isinstance(trust, (int, float)):
+            return result
+        if not math.isfinite(trust) or not 0.0 <= trust <= 1.0:
+            return result
+        result["source_trust"] = float(trust)
+        result["admissible"] = trust >= MIN_SOURCE_TRUST and relevance >= MIN_QUERY_RELEVANCE
+        return result
+
+    def filter_admissible_chunks(self, chunks: Iterable, procedure_type: str, query: str) -> List[Dict]:
+        admitted = []
+        for item in chunks:
+            chunk = self._as_dict(item)
+            assessment = self.assess_chunk(chunk, procedure_type, query)
+            if assessment["admissible"]:
+                chunk["source_trust"] = assessment["source_trust"]
+                chunk["query_relevance"] = assessment["query_relevance"]
+                admitted.append(chunk)
+        return admitted
 
     def generate_steps(
         self,
@@ -186,12 +291,19 @@ class ProcedureGenerator:
         retrieved_chunks: Iterable,
         user_profile=None,
         *,
+        query: str = "",
         retrieval_mode: str = "unknown",
         correlation_id: str = "",
     ) -> ProceduralRecommendation:
-        chunks = [self._as_dict(chunk) for chunk in retrieved_chunks]
+        retrieved_chunks = list(retrieved_chunks)
+        chunks = self.filter_admissible_chunks(retrieved_chunks, procedure_type, query)
         steps: List[ProcedureStep] = []
         warnings: List[str] = []
+        rejected_count = len(retrieved_chunks) - len(chunks)
+        if rejected_count:
+            warnings.append(
+                f"Se descartaron {rejected_count} fragmentos por no cumplir los criterios de admisibilidad."
+            )
 
         for chunk in chunks:
             source_url = chunk.get("source_url") or chunk.get("url")
@@ -208,7 +320,9 @@ class ProcedureGenerator:
 
             metadata = dict(chunk.get("metadata") or {})
             version_id = metadata.get("version_id") or chunk.get("version_id")
-            confidence = self._confidence(chunk)
+            source_trust = chunk["source_trust"]
+            query_relevance = chunk["query_relevance"]
+            confidence = min(source_trust, query_relevance)
             for action_index, action in enumerate(actions):
                 step_documents = documents if action_index == 0 else []
                 steps.append(
@@ -223,6 +337,8 @@ class ProcedureGenerator:
                         source_url=source_url,
                         source_title=source_title,
                         evidence_confidence=confidence,
+                        source_trust=source_trust,
+                        query_relevance=query_relevance,
                         evidence_chunk_ids=[chunk_id],
                         source_version_id=version_id,
                     )
@@ -240,10 +356,10 @@ class ProcedureGenerator:
             steps=steps if evidence_sufficient else [],
             total_estimated_days=None,
             warnings=warnings,
-            missing_information=[] if evidence_sufficient else ["verified_procedure_steps"],
+            missing_information=[] if evidence_sufficient else ["no_admissible_evidence_for_procedure_type"],
             clarification_questions=[],
             evidence_sufficient=evidence_sufficient,
-            abstention_reason=None if evidence_sufficient else "insufficient_step_evidence",
+            abstention_reason=None if evidence_sufficient else "no_admissible_evidence_for_procedure_type",
             retrieval_mode=retrieval_mode,
             correlation_id=correlation_id,
         )

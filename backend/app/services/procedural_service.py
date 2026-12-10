@@ -126,6 +126,7 @@ class ProceduralService:
         evidence_language: str,
         reasons: Iterable[str],
         translation_applied: bool = False,
+        warnings: Optional[Iterable[str]] = None,
     ) -> ProceduralRecommendation:
         reason_list = list(reasons)
         return ProceduralRecommendation(
@@ -138,7 +139,7 @@ class ProceduralService:
             classification_confidence=classification.confidence,
             user_profile_context=profile,
             steps=[],
-            warnings=[],
+            warnings=list(warnings or []),
             missing_information=reason_list,
             clarification_questions=[],
             evidence_sufficient=False,
@@ -335,6 +336,22 @@ class ProceduralService:
                 evidence_language=evidence_language,
             )
 
+        recommendation = self.generator.generate_steps(
+            classification.procedure_type,
+            results,
+            profile,
+            query=request.query,
+            retrieval_mode=retrieval_mode,
+            correlation_id=correlation_id,
+        )
+        recommendation.classification_confidence = classification.confidence
+        recommendation.language = response_language
+        recommendation.detected_language = detected_language
+        recommendation.evidence_language = evidence_language
+        recommendation.translation_applied = query_translation_applied
+        if not recommendation.evidence_sufficient:
+            return recommendation
+
         assessment = dict(evidence.get("evidence_assessment") or {})
         if not assessment.get("sufficient", False):
             reasons = list(assessment.get("reasons") or ["insufficient_evidence"])
@@ -347,20 +364,9 @@ class ProceduralService:
                 evidence_language=evidence_language,
                 reasons=reasons,
                 translation_applied=query_translation_applied,
+                warnings=recommendation.warnings,
             )
 
-        recommendation = self.generator.generate_steps(
-            classification.procedure_type,
-            results,
-            profile,
-            retrieval_mode=retrieval_mode,
-            correlation_id=correlation_id,
-        )
-        recommendation.classification_confidence = classification.confidence
-        recommendation.language = response_language
-        recommendation.detected_language = detected_language
-        recommendation.evidence_language = evidence_language
-        recommendation.translation_applied = query_translation_applied
         evaluation = self.evaluator.evaluate(recommendation)
         if not evaluation.sufficient:
             recommendation.status = "abstained"

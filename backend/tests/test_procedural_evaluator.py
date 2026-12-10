@@ -21,7 +21,17 @@ def _complete_recommendation():
         ORGANISMO: Consulado de la Federación Rusa
         """,
     }
-    return ProcedureGenerator().generate_steps("visa", [chunk], correlation_id="eval-1")
+    evidence_map = {
+        chunk["id"]: {
+            "title": chunk["title"], "source_url": chunk["source_url"],
+            "procedure_type": "visa", "source_trust": 0.9,
+            "rationale": "Synthetic test fixture", "reviewed": True,
+            "reviewed_by": "test", "reviewed_date": "2026-01-01",
+        }
+    }
+    return ProcedureGenerator(evidence_map).generate_steps(
+        "visa", [chunk], query="visa estudiante", correlation_id="eval-1"
+    )
 
 
 def test_evaluator_accepts_complete_grounded_procedure():

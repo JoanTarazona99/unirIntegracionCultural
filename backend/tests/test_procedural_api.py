@@ -21,6 +21,7 @@ from app.api.routes.procedural import (
 )
 from app.services.procedural_service import DuplicateFeedbackError, ProceduralService
 from enhanced_rag import EnhancedRAGModule
+from procedural.generator import ProcedureGenerator
 from starlette.requests import Request
 
 
@@ -62,6 +63,8 @@ class _FakeRAGService:
                     - Visa
                     PLAZO: Dentro de 7 días
                     ORGANISMO: МВД РФ
+                    Comment faire l'enregistrement migratoire ?
+                    Wie mache ich die Registrierung?
                     """,
                 }
             ],
@@ -91,8 +94,24 @@ class _FakeTranslator:
         return f"[{target_language}] {text}"
 
 
+def _review_fixture(service):
+    service.generator = ProcedureGenerator({
+        "МВД РФ::0": {
+            "title": "Registro migratorio",
+            "source_url": "https://мвд.рф",
+            "procedure_type": "registration",
+            "source_trust": 0.9,
+            "rationale": "Synthetic test fixture",
+            "reviewed": True,
+            "reviewed_by": "test",
+            "reviewed_date": "2026-01-01",
+        }
+    })
+    return service
+
+
 def test_service_returns_clarification_for_missing_profile():
-    service = ProceduralService(_FakeRAGService(), _FakeProfileService())
+    service = _review_fixture(ProceduralService(_FakeRAGService(), _FakeProfileService()))
     result = service.recommend(
         ProceduralRequest(query="¿Cómo hago el registro migratorio?"),
         correlation_id="corr-clarify",
@@ -103,7 +122,7 @@ def test_service_returns_clarification_for_missing_profile():
 
 
 def test_service_returns_grounded_complete_recommendation():
-    service = ProceduralService(_FakeRAGService(), _FakeProfileService())
+    service = _review_fixture(ProceduralService(_FakeRAGService(), _FakeProfileService()))
     request = ProceduralRequest(
         query="¿Cómo hago el registro migratorio?",
         profile={"country": "Vietnam", "visa_type": "student", "russian_level": "A1"},
@@ -115,7 +134,7 @@ def test_service_returns_grounded_complete_recommendation():
 
 
 def test_service_abstains_when_global_evidence_is_insufficient():
-    service = ProceduralService(_FakeRAGService(sufficient=False), _FakeProfileService())
+    service = _review_fixture(ProceduralService(_FakeRAGService(sufficient=False), _FakeProfileService()))
     request = ProceduralRequest(
         query="¿Cómo hago el registro migratorio?",
         profile={"country": "Vietnam", "visa_type": "student"},
@@ -124,6 +143,56 @@ def test_service_abstains_when_global_evidence_is_insufficient():
     assert result.status == "abstained"
     assert result.steps == []
     assert result.abstention_reason == "query_relevance_below_threshold"
+
+
+def test_service_abstains_explicitly_when_no_evidence_is_reviewed():
+    service = ProceduralService(_FakeRAGService(), _FakeProfileService())
+    request = ProceduralRequest(
+        query="¿Cómo hago el registro migratorio?",
+        profile={"country": "Vietnam", "visa_type": "student"},
+    )
+    result = service.recommend(request, correlation_id="corr-no-review")
+    assert result.status == "abstained"
+    assert result.steps == []
+    assert result.abstention_reason == "no_admissible_evidence_for_procedure_type"
+    assert len(result.warnings) == 1
+    assert "1" in result.warnings[0]
+
+
+@pytest.mark.parametrize("sufficient", [True, False])
+def test_service_preserves_rejection_warning_and_filters_once(sufficient, monkeypatch):
+    class MixedRAGService(_FakeRAGService):
+        def retrieve_evidence(self, query, *, correlation_id=None):
+            payload = super().retrieve_evidence(query, correlation_id=correlation_id)
+            payload["results"].append({
+                "id": "unreviewed::1",
+                "title": "PRIVATE CONTENT",
+                "source_url": "https://example.test/secret",
+            })
+            return payload
+
+    service = _review_fixture(ProceduralService(MixedRAGService(sufficient), _FakeProfileService()))
+    original = service.generator.assess_chunk
+    calls = []
+
+    def count_assessments(*args):
+        calls.append(1)
+        return original(*args)
+
+    monkeypatch.setattr(service.generator, "assess_chunk", count_assessments)
+    result = service.recommend(
+        ProceduralRequest(
+            query="¿Cómo hago el registro migratorio?",
+            profile={"country": "Vietnam", "visa_type": "student"},
+        ),
+        correlation_id="corr-filter",
+    )
+    assert len(calls) == 2
+    assert result.status == ("complete" if sufficient else "abstained")
+    assert len(result.warnings) == 1
+    assert "1" in result.warnings[0]
+    assert "PRIVATE CONTENT" not in result.warnings[0]
+    assert "https://" not in result.warnings[0]
 
 
 def test_procedural_endpoint_uses_server_correlation_id():
@@ -179,11 +248,11 @@ def test_retrieval_only_enriches_keyword_results_with_chunk_ids():
 
 def test_service_translates_french_query_and_response_safely():
     rag_service = _FakeRAGService()
-    service = ProceduralService(
+    service = _review_fixture(ProceduralService(
         rag_service,
         _FakeProfileService(),
         _FakeTranslator(),
-    )
+    ))
     request = ProceduralRequest(
         query="Comment faire l'enregistrement migratoire ?",
         profile={"country": "France", "visa_type": "student"},
@@ -200,11 +269,11 @@ def test_service_translates_french_query_and_response_safely():
 
 
 def test_service_abstains_when_translation_loses_critical_information():
-    service = ProceduralService(
+    service = _review_fixture(ProceduralService(
         _FakeRAGService(),
         _FakeProfileService(),
         _FakeTranslator(lose_critical=True),
-    )
+    ))
     request = ProceduralRequest(
         query="Wie mache ich die Registrierung?",
         profile={"country": "Deutschland", "visa_type": "student"},
