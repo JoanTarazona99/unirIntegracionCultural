@@ -39,6 +39,8 @@ DEFAULT_DIAGNOSTICS = (
 )
 SCHEMA_VERSION = "kubgu-synthetic-retrieval-jsonl-v2"
 ALLOWED_LANGUAGES = set(LANGUAGES)
+# Corpus v2 has 45 fragments; the benchmark remains fixed to the 44 v1 topics.
+CORPUS_V2_ADDED_IDS = frozenset({"КубГУ (иностранные студенты)::0"})
 
 
 def _sha256(path: Path) -> str:
@@ -74,7 +76,7 @@ def generate_records(
     if len(configured_ids) != len(topics):
         raise ValueError("Topic configuration contains duplicate fragment IDs")
     missing = sorted(configured_ids - available_ids)
-    unexpected = sorted(available_ids - configured_ids)
+    unexpected = sorted(available_ids - configured_ids - CORPUS_V2_ADDED_IDS)
     if missing or unexpected:
         raise ValueError(
             f"Corpus/config mismatch: missing={missing}, unexpected={unexpected}"

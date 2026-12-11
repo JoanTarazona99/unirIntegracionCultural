@@ -438,5 +438,15 @@
     "reviewed": false,
     "reviewed_by": null,
     "reviewed_date": null
+  },
+  "КубГУ (иностранные студенты)::0": {
+    "title": "КубГУ: постановка иностранных студентов на миграционный учет",
+    "procedure_type": "registration",
+    "source_trust": 0.0,
+    "rationale": "Borrador del 2026-12-10; fuente oficial: https://www.kubsu.ru/ru/education/education_of_foreign_citizens. Pendiente de revision; las tasas (500 y 1000 rublos) proceden de la practica del autor y de fuentes secundarias, no de la fuente oficial.",
+    "source_url": "https://www.kubsu.ru/ru/education/education_of_foreign_citizens",
+    "reviewed": false,
+    "reviewed_by": null,
+    "reviewed_date": null
   }
 }

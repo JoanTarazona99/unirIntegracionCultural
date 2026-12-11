@@ -111,21 +111,21 @@ def test_transaction_indexes_candidate_and_is_idempotent(tmp_path):
     results, _ = rag._retrieve(
         "codigo de confirmacion orientacion internacional 15 septiembre 2026"
     )
-    assert baseline_count == 44
+    assert baseline_count == 45
     assert first.success is True
     assert first.status == "indexed"
     assert first.source_id == "candidate_fnt-e2e-001"
     assert first.version_id
     assert first.fingerprint
     assert first.affected_chunk_ids
-    assert after_first_count == 45
+    assert after_first_count == 46
     assert results[0]["source_url"] == FNT_URL
     assert "KUBGU-E2E-7429" in results[0]["content"]
     assert second.success is True
     assert second.status == "unchanged"
     assert second.version_id == first.version_id
     assert second.reindexed is False
-    assert len(rag.document_library.flat_documents) == 45
+    assert len(rag.document_library.flat_documents) == 46
     assert list((tmp_path / "data" / "kb_versions").rglob("*.json")) == versions_after_first
 
 
@@ -133,13 +133,13 @@ def test_rag_service_can_build_isolated_module_from_project_root(tmp_path):
     service = RAGService(project_root=tmp_path, use_llm=False)
 
     assert service.rag_module.project_root == tmp_path
-    assert len(service.rag_module.document_library.flat_documents) == 44
+    assert len(service.rag_module.document_library.flat_documents) == 45
 
 
 def test_rehydration_without_registry_keeps_static_corpus(tmp_path):
     rag = EnhancedRAGModule(use_llm=False, project_root=tmp_path)
 
-    assert len(rag.document_library.flat_documents) == 44
+    assert len(rag.document_library.flat_documents) == 45
     assert rag.document_library.rehydration_events[-1]["reason"] == "registry_missing"
 
 
@@ -155,7 +155,7 @@ def test_rehydration_skips_missing_active_version_file(tmp_path):
     restarted = EnhancedRAGModule(use_llm=False, project_root=tmp_path)
     event = restarted.document_library.rehydration_events[-1]
 
-    assert len(restarted.document_library.flat_documents) == 44
+    assert len(restarted.document_library.flat_documents) == 45
     assert event["source_id"] == acquisition.source_id
     assert event["version_id"] == acquisition.version_id
     assert event["reason"] == "version_file_missing"
@@ -175,7 +175,7 @@ def test_rehydration_skips_fingerprint_mismatch(tmp_path):
     restarted = EnhancedRAGModule(use_llm=False, project_root=tmp_path)
     event = restarted.document_library.rehydration_events[-1]
 
-    assert len(restarted.document_library.flat_documents) == 44
+    assert len(restarted.document_library.flat_documents) == 45
     assert event["source_id"] == acquisition.source_id
     assert event["version_id"] == acquisition.version_id
     assert event["reason"] == "fingerprint_mismatch"
@@ -217,7 +217,7 @@ def test_rehydration_loads_two_valid_sources(tmp_path):
         if event["event"] == "source_rehydrated"
     ]
 
-    assert len(restarted.document_library.flat_documents) == 46
+    assert len(restarted.document_library.flat_documents) == 47
     assert {event["source_id"] for event in loaded} == {
         first.source_id,
         second.source_id,
@@ -239,7 +239,7 @@ def test_duplicate_registry_source_does_not_duplicate_chunk(tmp_path):
         if str(chunk.get("chunk_id") or "").startswith(f"refresh:{acquisition.source_id}:")
     ]
 
-    assert len(restarted.document_library.flat_documents) == 45
+    assert len(restarted.document_library.flat_documents) == 46
     assert len(dynamic_chunks) == 1
     assert any(
         event["reason"] == "duplicate_registry_source"
@@ -261,7 +261,7 @@ def test_repeated_rehydration_is_read_only(tmp_path):
     )
     source = next(row for row in registry if row["source_id"] == acquisition.source_id)
 
-    assert len(second_restart.document_library.flat_documents) == 45
+    assert len(second_restart.document_library.flat_documents) == 46
     assert source["active_version"] == acquisition.version_id
     assert before == after
 
@@ -509,8 +509,8 @@ def test_fnt_e2e_001_completes_acquisition_and_post_retrieval(tmp_path):
 
     source = next(row for row in registry if row.get("url") == logical_url)
 
-    assert baseline_count == 44
-    assert len(rag.document_library.flat_documents) == 45
+    assert baseline_count == 45
+    assert len(rag.document_library.flat_documents) == 46
     assert result["evidence_before"]["sufficient"] is False
     assert result["grounding_before"]["abstained"] is True
     assert result["evidence_after"]["sufficient"] is True
@@ -571,7 +571,7 @@ def test_fnt_e2e_001_completes_acquisition_and_post_retrieval(tmp_path):
     assert repeat.status == "unchanged"
     assert repeat.version_id == result["version_id"]
     assert repeat.reindexed is False
-    assert len(rag.document_library.flat_documents) == 45
+    assert len(rag.document_library.flat_documents) == 46
     assert len(list((sandbox_root / "data" / "kb_versions").rglob("*.json"))) == 1
 
     state_before_restart = _state_snapshot(sandbox_root)
@@ -598,7 +598,7 @@ def test_fnt_e2e_001_completes_acquisition_and_post_retrieval(tmp_path):
         row for row in registry_after_restart if row.get("url") == logical_url
     )
 
-    assert len(restarted.document_library.flat_documents) == 45
+    assert len(restarted.document_library.flat_documents) == 46
     assert "KUBGU-E2E-7429" in restarted_results[0]["content"]
     assert restarted_results[0]["source_url"] == logical_url
     assert restarted_results[0]["chunk_id"] == f"refresh:{source['source_id']}:{active_version}"

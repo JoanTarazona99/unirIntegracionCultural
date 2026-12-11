@@ -67,6 +67,38 @@ def test_generation_rejects_corpus_configuration_drift():
         generate_records(fragment_ids + ["unexpected::0"], seed=DEFAULT_SEED)
 
 
+def test_v2_corpus_preserves_v1_benchmark_records():
+    from enhanced_rag import OfficialDocumentLibrary
+    from retrieval.chunks import build_chunks_from_library
+
+    library = OfficialDocumentLibrary.__new__(OfficialDocumentLibrary)
+    library.documents = {}
+    library._initialize_documents()
+    library._flatten_documents()
+    fragment_ids = [chunk.id for chunk in build_chunks_from_library(library)]
+    original_ids = [topic.fragment_id for topic in TOPICS]
+
+    assert len(fragment_ids) == 45
+    assert set(fragment_ids) == set(original_ids) | {"КубГУ (иностранные студенты)::0"}
+    assert generate_records(fragment_ids) == generate_records(original_ids)
+
+
+def test_v2_corpus_rejects_undeclared_extra():
+    fragment_ids = [topic.fragment_id for topic in TOPICS]
+    fragment_ids.extend(["КубГУ (иностранные студенты)::0", "unexpected::0"])
+    with pytest.raises(ValueError, match="unexpected::0"):
+        generate_records(fragment_ids)
+
+
+def test_v2_corpus_rejects_missing_v1_topic():
+    fragment_ids = [topic.fragment_id for topic in TOPICS]
+    missing = fragment_ids.pop()
+    fragment_ids.append("КубГУ (иностранные студенты)::0")
+    with pytest.raises(ValueError, match="Corpus/config mismatch") as error:
+        generate_records(fragment_ids)
+    assert missing in str(error.value)
+
+
 def test_validation_reports_invalid_records():
     record = {
         "query_id": "q001",
