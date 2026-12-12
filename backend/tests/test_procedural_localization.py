@@ -31,7 +31,8 @@ ORIGINAL_WARNING = (
 
 
 class FakeRAG:
-    def retrieve_evidence(self, query, *, correlation_id=None):
+    def retrieve_evidence(self, query, *, correlation_id=None, retrieval_query=None):
+        self.last_retrieval_query = retrieval_query
         return {
             "search_mode": "keyword",
             "evidence_assessment": {"sufficient": True},

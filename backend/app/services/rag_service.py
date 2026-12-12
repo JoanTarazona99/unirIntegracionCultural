@@ -225,6 +225,7 @@ class RAGService:
         language: str,
         *,
         correlation_id: Optional[str] = None,
+        retrieval_query: Optional[str] = None,
     ) -> Dict:
         """Run evidence-driven multilingual fallback with at most three translations."""
         started = time.perf_counter()
@@ -234,7 +235,8 @@ class RAGService:
         translations: Dict[str, str] = {}
         translation_failures: List[str] = []
 
-        level_one = self.rag_module.retrieve_adaptive_channels(query, language)
+        search_query = query if retrieval_query is None else retrieval_query
+        level_one = self.rag_module.retrieve_adaptive_channels(search_query, language)
         channels.update(level_one["channels"])
         _, assessment, rendered = self._adaptive_snapshot(channels, query_variants)
         completed_level = 1
@@ -251,9 +253,10 @@ class RAGService:
                 )
                 if translated is not None:
                     translations[primary] = translated
-                    query_variants.append(translated)
+                    if retrieval_query is None:
+                        query_variants.append(translated)
                     level_two = self.rag_module.retrieve_adaptive_channels(
-                        query,
+                        search_query,
                         language,
                         translated_queries={primary: translated},
                     )
@@ -292,10 +295,11 @@ class RAGService:
                             translation_failures.append(target)
                         else:
                             translations[target] = translated
-                            query_variants.append(translated)
+                            if retrieval_query is None:
+                                query_variants.append(translated)
                 if translations:
                     level_three = self.rag_module.retrieve_adaptive_channels(
-                        query,
+                        search_query,
                         language,
                         translated_queries=translations,
                     )
@@ -308,7 +312,7 @@ class RAGService:
 
         sufficient = bool(assessment.get("sufficient", False))
         abstention_reason = None if sufficient else "insufficient_multilingual_evidence"
-        return {
+        result = {
             "results": rendered,
             "search_mode": "adaptive_weighted_rrf",
             "evidence_assessment": assessment,
@@ -324,6 +328,9 @@ class RAGService:
                 "latency_ms": round((time.perf_counter() - started) * 1000.0, 1),
             },
         }
+        if retrieval_query is not None:
+            result["retrieval_query_expanded"] = True
+        return result
     
     def search(
         self,
@@ -470,11 +477,42 @@ class RAGService:
         query: str,
         *,
         correlation_id: Optional[str] = None,
+        retrieval_query: Optional[str] = None,
     ) -> Dict:
         """Retrieve source chunks without generation or external acquisition."""
         query_metadata = _query_log_metadata(query, correlation_id)
         try:
-            result = self.rag_module.retrieve_evidence(query)
+            result = self.rag_module.retrieve_evidence(
+                query if retrieval_query is None else retrieval_query
+            )
+            if retrieval_query is not None:
+                from trust import assess_evidence_sufficiency
+
+                config = self.rag_module._retrieval_config
+                assessment = assess_evidence_sufficiency(
+                    query,
+                    result.get("results", []),
+                    retrieval_top_k=config.get("top_k", 5),
+                    retrieval_mode=result.get("search_mode", "keyword"),
+                    query_relevance_threshold=config.get("query_relevance_threshold", 0.5),
+                    query_entity_coverage_threshold=config.get(
+                        "query_entity_coverage_threshold", 1.0
+                    ),
+                )
+                result = dict(result)
+                result["evidence_assessment"] = {
+                    "sufficient": assessment.sufficient,
+                    "score": round(assessment.score, 3),
+                    "query_relevance": assessment.query_relevance,
+                    "query_term_coverage": assessment.query_term_coverage,
+                    "query_entity_coverage": assessment.query_entity_coverage,
+                    "requested_slot_coverage": assessment.requested_slot_coverage,
+                    "retrieval_confidence": assessment.retrieval_confidence,
+                    "reasons": list(assessment.reasons),
+                    "missing_terms": list(assessment.missing_terms),
+                    "missing_entities": dict(assessment.missing_entities),
+                }
+                result["retrieval_query_expanded"] = True
             logger.info(
                 "rag_evidence_retrieved",
                 result_count=len(result.get("results", [])),

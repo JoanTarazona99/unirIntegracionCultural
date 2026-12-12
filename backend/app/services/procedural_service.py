@@ -12,6 +12,7 @@ from typing import Dict, Iterable, Optional
 from pydantic import ValidationError as PydanticValidationError
 
 from app.api.models import (
+    ProcedureClassification,
     ProceduralFeedback,
     ProceduralFeedbackGroupSummary,
     ProceduralFeedbackStored,
@@ -32,6 +33,25 @@ _DEFAULT_FEEDBACK_DIR = (
     Path(__file__).resolve().parents[3] / "data" / "procedural" / "feedback"
 )
 _FEEDBACK_WRITE_LOCK = threading.Lock()
+
+_REGISTRATION_RETRIEVAL_TERMS = (
+    "регистрация миграционный учет иностранный студент"
+)
+
+
+def _retrieval_query_and_language(
+    query: str, classification: Optional[ProcedureClassification]
+) -> tuple[str, Optional[str]]:
+    if classification is None:
+        return query, None
+    language = classification.detected_language
+    if classification.procedure_type != "registration":
+        return query, language
+    if query != _REGISTRATION_RETRIEVAL_TERMS and not query.endswith(
+        " " + _REGISTRATION_RETRIEVAL_TERMS
+    ):
+        query = f"{query} {_REGISTRATION_RETRIEVAL_TERMS}"
+    return query, language if language in {"es", "en", "ru"} else "ru"
 
 
 class DuplicateFeedbackError(AppError):
@@ -315,16 +335,23 @@ class ProceduralService:
                 clarification_questions=questions,
             )
 
+        retrieval_query, retrieval_language = _retrieval_query_and_language(
+            request.query, initial_classification
+        )
+        retrieval_options = {"correlation_id": correlation_id}
+        if initial_classification.procedure_type == "registration":
+            retrieval_options["retrieval_query"] = retrieval_query
+
         if hasattr(self.rag_service, "retrieve_evidence_adaptive"):
             evidence = self.rag_service.retrieve_evidence_adaptive(
                 request.query,
-                detected_language,
-                correlation_id=correlation_id,
+                retrieval_language or detected_language,
+                **retrieval_options,
             )
         else:
             evidence = self.rag_service.retrieve_evidence(
                 request.query,
-                correlation_id=correlation_id,
+                **retrieval_options,
             )
         results = list(evidence.get("results") or [])
         retrieval_mode = evidence.get("search_mode") or "unknown"

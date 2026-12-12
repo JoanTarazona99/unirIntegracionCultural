@@ -39,9 +39,11 @@ class _FakeRAGService:
     def __init__(self, sufficient=True):
         self.sufficient = sufficient
         self.last_query = None
+        self.last_retrieval_query = None
 
-    def retrieve_evidence(self, query, *, correlation_id=None):
+    def retrieve_evidence(self, query, *, correlation_id=None, retrieval_query=None):
         self.last_query = query
+        self.last_retrieval_query = retrieval_query
         return {
             "search_mode": "keyword",
             "evidence_assessment": {
@@ -70,9 +72,12 @@ class _FakeRAGService:
             ],
         }
 
-    def retrieve_evidence_adaptive(self, query, language, *, correlation_id=None):
+    def retrieve_evidence_adaptive(
+        self, query, language, *, correlation_id=None, retrieval_query=None
+    ):
         self.adaptive_language = language
         payload = self.retrieve_evidence(query, correlation_id=correlation_id)
+        self.last_retrieval_query = retrieval_query
         payload["search_mode"] = "adaptive_weighted_rrf"
         payload["adaptive_retrieval"] = {
             "translated_targets": ["es"] if language == "fr" else []
@@ -259,7 +264,7 @@ def test_service_translates_french_query_and_response_safely():
     )
     result = service.recommend(request, correlation_id="corr-fr")
     assert rag_service.last_query == "Comment faire l'enregistrement migratoire ?"
-    assert rag_service.adaptive_language == "fr"
+    assert rag_service.adaptive_language == "ru"
     assert result.status == "complete"
     assert result.detected_language == "fr"
     assert result.language == "fr"
