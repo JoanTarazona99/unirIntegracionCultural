@@ -442,11 +442,11 @@
   "КубГУ (иностранные студенты)::0": {
     "title": "КубГУ: постановка иностранных студентов на миграционный учет",
     "procedure_type": "registration",
-    "source_trust": 0.0,
-    "rationale": "Borrador del 2026-12-10; fuente oficial: https://www.kubsu.ru/ru/education/education_of_foreign_citizens. Pendiente de revision; las tasas (500 y 1000 rublos) proceden de la practica del autor y de fuentes secundarias, no de la fuente oficial.",
+    "source_trust": 0.7,
+    "rationale": "Revisado por el autor el 2026-12-12 contra la pagina oficial de KubSU para estudiantes extranjeros (URL en source_url): obligacion de la parte receptora, plazo de 7 dias laborables, documentos y exenciones por nacionalidad coinciden con la fuente. El primer dia laborable procede de la pagina de apoyo de visados de KubSU y de la confirmacion del autor. Las tasas (500 y 1000 rublos) proceden de la practica del autor y de fuentes secundarias, no de la pagina oficial.",
     "source_url": "https://www.kubsu.ru/ru/education/education_of_foreign_citizens",
-    "reviewed": false,
-    "reviewed_by": null,
-    "reviewed_date": null
+    "reviewed": true,
+    "reviewed_by": "Joan Tarazona",
+    "reviewed_date": "2026-12-12"
   }
 }
