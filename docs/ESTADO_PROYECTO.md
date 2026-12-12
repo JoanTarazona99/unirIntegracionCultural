@@ -1,6 +1,6 @@
 # Estado del proyecto y lista de tareas
 
-Actualizado: 2026-12-10 (cuarta versión). Documento de continuidad: resume lo verificado y lo pendiente. No sustituye al código ni a los tests.
+Actualizado: 2026-12-12 (quinta versión). Documento de continuidad: resume lo verificado y lo pendiente. No sustituye al código ni a los tests.
 
 ## Alcance de la propuesta (módulo de recomendaciones procedimentales)
 
@@ -13,7 +13,7 @@ Módulo que clasifica el tipo de trámite, usa el perfil del estudiante, genera 
 | 1. Tipos de trámite prioritarios | Parcial | Categorías en feedback: visa, registration, enrollment, housing, migration, other. Falta confirmar con el tutor. |
 | 2. Estructura de recomendaciones | Hecha | Esquema con pasos, plazo, avisos, información faltante y preguntas de aclaración. |
 | 3. Clasificación del trámite | Hecha | Consulta de prueba clasificada como visa. |
-| 4. Generación de pasos | Parcial | Control de admisión implementado (20bb45d). Texto de registro corregido (abeb10f). Sin respuesta complete todavía: el mapa de evidencia está sin revisar y la sección de registro no llega a los candidatos con consulta en español. |
+| 4. Generación de pasos | Parcial | Control de admisión implementado (20bb45d). Texto de registro corregido (abeb10f). Fuente de KubSU para registro añadida al corpus v2 (b470af9). Sin respuesta complete todavía: el mapa de evidencia está sin revisar y la sección de registro no llega a los candidatos con consulta en español. |
 | 5. Verificación de evidencias por paso | Hecha como control | Puerta fail-closed: un fragmento solo es admisible si el mapa lo marca revisado. Sin caso que la supere. |
 | 6. Integración con el perfil | Parcial | La API acepta profile y context y pide datos faltantes. Sin respuesta que varíe según perfil. |
 | 7. 20-30 escenarios de prueba | Sin demostrar | |
@@ -47,7 +47,7 @@ Causa: uso de una puntuación de ranking RRF como confianza de evidencia. Es est
 
 Hallazgo de empaquetado: la imagen demo no contiene source_acquisition_orchestrator.py (Dockerfile.demo copia una lista explícita y .dockerignore lo excluye). Rompe /api/search y el chat (ModuleNotFoundError en search_and_generate); no afecta al flujo procedural.
 
-Corrección a la descripción previa del registro de fuentes: las cuatro entradas de data/source_registry.json tienen estado stale (mvd_foreigners, 7 fallos) o unreachable, sin versión activa ni descarga exitosa, y sus URLs son páginas de inicio. La rehidratación solo carga fuentes con estado active, así que el corpus efectivo es el del código (44 secciones).
+Corrección a la descripción previa del registro de fuentes: las cuatro entradas de data/source_registry.json tienen estado stale (mvd_foreigners, 7 fallos) o unreachable, sin versión activa ni descarga exitosa, y sus URLs son páginas de inicio. La rehidratación solo carga fuentes con estado active, así que el corpus efectivo es el del código (44 secciones hasta b470af9, 45 después).
 
 ## B14 y B15 implementados (commit 20bb45d)
 
@@ -81,21 +81,23 @@ Efectos conocidos de la corrección:
 - deadline_days queda en None para "7 рабочих дней" y el plazo viaja como deadline_text. Es intencionado: el número antiguo se leía como días naturales, lo cual era falso.
 - La entrada МВД РФ::0 del mapa sigue sin revisar (reviewed=false). Su URL es una portada (https://мвд.рф).
 
-## Decisión: fuente nueva de KubSU, opción A (2026-12-10)
+## B21: fuente nueva de KubSU, opción A (commit b470af9)
 
-El autor eligió añadir una fuente nueva "КубГУ (иностранные студенты)" con la URL https://www.kubsu.ru/ru/education/education_of_foreign_citizens y fijar el benchmark en los 44 fragmentos originales.
+El autor eligió la opción A el 2026-12-10 y se implementó el 2026-12-12 (7 archivos, 110 inserciones, 18 eliminaciones).
 
-Diseño de la opción A:
+Lo implementado:
 
-- Identificador previsto: "КубГУ (иностранные студенты)::0" (según retrieval/chunks.py).
-- El corpus pasa a la versión 2 (45 fragmentos). La versión 1 (44) es la evaluada hasta ahora.
-- El benchmark conserva los 44 temas y las 132 consultas; no se amplía TOPICS, porque añadir un tema desplazaría los identificadores (q045 pasaría a q046) y rompería la correspondencia con los resultados versionados.
-- El generador del benchmark debe aceptar un corpus que contenga los 44 identificadores fijados más los añadidos, en lugar de exigir igualdad de conjuntos.
-- Nueve tests dependen de los conteos 44/45/46 (seis comprueban 44 directamente y tres totales derivados) y requieren revisión.
-- Entrada del mapa para el fragmento nuevo con reviewed=false; el autor la completa después.
-- No se regeneran ni sobrescriben artefactos de data/eval.
+- Fuente "КубГУ (иностранные студенты)" con la URL https://www.kubsu.ru/ru/education/education_of_foreign_citizens y una sección; identificador "КубГУ (иностранные студенты)::0". Añadida en enhanced_rag.py, data/rag_database.json y backend/data/rag_database.json (en este último, metadata con 9 fuentes y 40 secciones). No se creó caché i18n: no es obligatoria para todas las fuentes.
+- El corpus pasa a la versión 2 (45 fragmentos). El benchmark queda fijado en los 44 temas y 132 consultas de la versión 1; no se amplía TOPICS porque añadir un tema desplazaría los identificadores (q045 pasaría a q046) y rompería la correspondencia con los resultados versionados.
+- generate_records acepta únicamente los identificadores de CORPUS_V2_ADDED_IDS y rechaza cualquier otro extra o ausente. Con 45 identificadores produce exactamente los mismos 132 registros que con 44 (comprobado en memoria).
+- Tres tests nuevos (corpus v2 conserva los registros, rechaza extra no declarado, rechaza tema v1 ausente) y nueve tests de conteo actualizados en test_source_acquisition_orchestrator.py.
+- Entrada del mapa con reviewed=false, source_trust 0.0 y reviewed_by vacío. No se tocaron data/eval ni los artefactos del benchmark.
 
-Texto aprobado por el autor para la sección (la tasa de 500 y 1000 rublos procede de la práctica del autor y de dos sitios de asesoría migratoria; no está verificada en fuente oficial):
+Verificación según el informe de la herramienta, sin red, en venv311: 241 pruebas pasadas, 1 fallida y 44 excluidas (marcadas controlled_network). La fallida es tests/test_benchmark_generation.py::test_checked_in_outputs_match_generator_and_manifest_hash: en el equipo del autor el archivo benchmark_extended.jsonl tiene CRLF (git ls-files --eol: i/lf w/crlf; core.autocrlf=true) y, normalizado a LF, su hash coincide con el manifiesto. El fallo es anterior a B21 y no proviene de los datos (en Linux o CI pasaría, por inferencia). No se modificó el archivo.
+
+Correcciones hechas durante la revisión: la línea "copia de todas las páginas" del borrador no estaba respaldada para el registro (la página oficial la menciona solo en la solicitud de prórroga); se cambió a "Pasaporte y su copia". Se añadió que las exenciones por nacionalidad cuentan desde el cruce de la frontera.
+
+Texto vigente de la sección (la tasa de 500 y 1000 rublos procede de la práctica del autor y de dos sitios de asesoría migratoria, no de la página oficial; "primer día laborable" proviene de la página de apoyo de visados de KubSU y de la confirmación del autor, no de la página de registro):
 
 ```
 КубГУ: постановка иностранных студентов на миграционный учет
@@ -107,26 +109,26 @@ Texto aprobado por el autor para la sección (la tasa de 500 y 1000 rublos proce
 КУДА ОБРАЩАТЬСЯ: Департамент по международным связям КубГУ, паспортно-визовый сектор (общежитие №5, кабинеты 114 и 115).
 
 ДОКУМЕНТЫ:
-1. Паспорт и копия всех страниц
+1. Паспорт и его копия
 2. Миграционная карта и копия
 3. Виза (при наличии)
 4. Медицинское обследование (для проживания в общежитии)
 
 ГОСПОШЛИНА: 500 руб. за постановку на учет, 1000 руб. при продлении срока пребывания.
 
-ИСКЛЮЧЕНИЯ: Граждане Украины и Беларуси освобождены от постановки на учет в течение 90 дней, Армении, Казахстана и Кыргызстана в течение 30 дней, Таджикистана в течение 15 дней.
+ИСКЛЮЧЕНИЯ: Граждане Украины и Беларуси освобождены от постановки на учет в течение 90 дней, Армении, Казахстана и Кыргызстана в течение 30 дней, Таджикистана в течение 15 дней с даты пересечения границы.
 ```
 
-Datos confirmados por el autor: el departamento responsable es el Departamento de Relaciones Internacionales (albergue nº 5, oficinas 114 y 115); acudir el primer día laborable; la tasa estatal actual es de 500 rublos, y de unos 1000 si se prorroga el plazo. La página de apoyo de visados de KubSU está desactualizada (menciona la ФМС y precios de 2011/2012) y no se usa como fuente de cifras.
+Datos confirmados por el autor: el departamento responsable es el Departamento de Relaciones Internacionales (albergue nº 5, oficinas 114 y 115); acudir el primer día laborable; la tasa estatal actual es de 500 rublos, y de unos 1000 si se prorroga el plazo. La página de apoyo de visados de KubSU está desactualizada (menciona la ФМС y precios de 2011/2012) y no se usa como fuente de cifras. La página oficial publica el nombre, teléfono y correo de un inspector; no se copian al corpus.
 
 ### Límites conocidos
 
 1. La recuperación es BM25 léxico con canal dense vacío.
 2. La salida de red del contenedor no está bloqueada; solo la entrada se limita a loopback.
-3. Con el código actual no se demostró una respuesta complete: el mapa de evidencia tiene las 44 entradas sin revisar (reviewed=false, source_trust 0.0 como marcador).
+3. Con el código actual no se demostró una respuesta complete: el mapa de evidencia tiene sus 45 entradas sin revisar (reviewed=false, source_trust 0.0 como marcador).
 4. query_relevance es léxica y se calcula con la consulta original. Con evidencia en otro idioma (por ejemplo consulta en español y sección de registro en ruso) será baja. Las pruebas de consultas en francés y alemán pasan porque se añadieron esas preguntas al texto del fragmento de prueba; no demuestran funcionamiento entre idiomas.
 5. Umbrales 0.5 (admisión por fragmento) y 0.6 (promedio en el evaluador) sin calibrar.
-6. Las URL del mapa proceden del corpus y no están verificadas externamente. La URL kubsu.ru/faq da 404; las otras entradas FAQ no tienen una página que las respalde (la página kubsu.ru/ru/node/38730 trata de albergue y becas para estudiantes en general). La portada e-mfc.ru no respalda МФЦ::0.
+6. Las URL del mapa proceden del corpus y no están verificadas externamente, salvo la de KubSU para extranjeros. La URL kubsu.ru/faq da 404; las otras entradas FAQ no tienen una página que las respalde (la página kubsu.ru/ru/node/38730 trata de albergue y becas para estudiantes en general). La portada e-mfc.ru no respalda МФЦ::0.
 7. scripts/generate_procedural_examples.py no pasa la consulta al generador y ahora se abstendrá.
 8. /api/search y chat no funcionan en la imagen demo (módulo ausente).
 9. Defectos previos: asyncio.run dentro de un event loop en la inicialización de la base de datos (cae a memoria) y fallo del reranker por el argumento language.
@@ -135,6 +137,7 @@ Datos confirmados por el autor: el departamento responsable es el Departamento d
 12. data/procedural/examples/migration_registration.json conserva el plazo antiguo y su manifiesto guarda el SHA-256 del JSON canónico del ejemplo. test_procedural_examples.py no compara el ejemplo con el corpus, por lo que no detecta la desactualización.
 13. Cinco consultas de data/eval/benchmark.jsonl apuntan a МВД РФ::0 y algunas notas conservan el plazo antiguo o el УФМС. Los resultados de evaluación versionados registran commit, hash del benchmark y 44 chunks, pero no el hash del contenido del corpus: son válidos para el corpus que evaluaron, no para el modificado.
 14. La prueba de 65 consultas es una simulación de fusión de rankings con datos sintéticos; describirla en la tesis como prueba del mecanismo, no como evaluación de recuperación sobre el corpus real.
+15. En el equipo Windows del autor (core.autocrlf=true) falla la prueba de hash de benchmark_extended.jsonl por terminaciones CRLF; ver B23.
 
 ## Tareas pendientes
 
@@ -142,19 +145,20 @@ Datos confirmados por el autor: el departamento responsable es el Departamento d
 
 - B08: documentar comandos y límites de la demo.
 - B10 (opcional): job de CI que solo construya la imagen.
-- B11: demostrar el camino complete con registro migratorio. Depende de B17, B18 y B21.
+- B11: demostrar el camino complete con registro migratorio. Depende de B17 y B18.
 - B12: decidir qué hacer con el feedback ficticio del volumen.
 - B13 (opcional): limpieza de la imagen alpine y del archivo de entorno local.
 - B14: HECHO (20bb45d). Confianza separada en source_trust y query_relevance.
 - B15: HECHO (20bb45d). Mapa curado con filtrado por tipo de trámite.
 - B16: incluir source_acquisition_orchestrator.py y backend/procedural/evidence_map.json en .dockerignore y Dockerfile.demo; reconstruir y comprobar importación. Sin esto, una imagen nueva no contendría el mapa (sistema vacío, abstención). Commit separado. Requiere autorización de edición y reconstrucción.
 - B17: recuperación y relevancia multilingües. La sección de registro no llega a los candidatos con consulta en español y query_relevance se calcula con la consulta original. Opciones a evaluar: ampliar top_k antes del filtro, recuperar también con la consulta traducida y calcular la relevancia contra las variantes de consulta. Requiere diseño y autorización.
-- B18: revisión humana del mapa para registro migratorio. Pendiente: tras B21, el autor completa la entrada del fragmento nuevo (reviewed=true, reviewed_by, reviewed_date, source_trust propuesto 0.7, rationale con la nota sobre la tasa). МВД РФ::0 y МФЦ::0 siguen sin revisar; FAQ::1 no se revisa (URL 404 y contenido redundante).
+- B18: revisión humana del mapa para registro migratorio. Pendiente, trabajo del autor: completar la entrada "КубГУ (иностранные студенты)::0" (reviewed=true, reviewed_by, reviewed_date, source_trust propuesto 0.7, rationale con la nota sobre la tasa). МВД РФ::0 y МФЦ::0 siguen sin revisar; FAQ::1 no se revisa (URL 404 y contenido redundante).
 - B18a: HECHO (abeb10f). Texto ruso de МВД РФ::0 corregido.
 - B19: ejemplo procedimental y script. Actualizar data/procedural/examples/migration_registration.json y recalcular el hash de manifest.json; adaptar scripts/generate_procedural_examples.py al nuevo generador (pasar la consulta). Requiere autorización.
 - B20: regenerar las traducciones de МВД РФ::0 (ar, en, es, fr, vi, zh) con backend/scripts/pretranslate_sources.py, que usa Google Translate y requiere red y --force; autorización de red aparte.
-- B21: fuente nueva de KubSU con la opción A (diseño arriba). Commit separado. Requiere autorización de edición sobre el corpus, el generador del benchmark y los tests de conteo.
+- B21: HECHO (b470af9). Fuente nueva de KubSU, corpus v2 y benchmark fijado en v1.
 - B22 (opcional): campo de unidad para los plazos (laborables o naturales) en el paso procedimental, si se necesita un valor numérico.
+- B23: terminaciones de línea de data/eval. Añadir un .gitattributes que fije LF para data/eval y renormalizar esos archivos, de modo que la prueba de hash pase también en Windows. Commit separado; requiere autorización.
 
 ### Línea A (feedback)
 
@@ -175,12 +179,11 @@ Datos confirmados por el autor: el departamento responsable es el Departamento d
 
 ## Orden propuesto
 
-1. B21: fuente nueva de KubSU (opción A), en commit separado, y después B18 para el fragmento nuevo.
-2. B17: recuperación y relevancia multilingües.
-3. B16: empaquetado, en commit separado.
-4. Repetir la consulta de registro migratorio hasta obtener complete con citas válidas (B11).
-5. B19, B20 y los 20-30 escenarios de la etapa 7, incluidos los que deben abstenerse.
-6. Evaluar (etapa 8).
+1. B18 para el fragmento nuevo (autor) y B17 en paralelo: curar el mapa y resolver la recuperación multilingüe.
+2. B16: empaquetado, en commit separado.
+3. Repetir la consulta de registro migratorio hasta obtener complete con citas válidas (B11).
+4. B23, B19, B20 y los 20-30 escenarios de la etapa 7, incluidos los que deben abstenerse.
+5. Evaluar (etapa 8).
 
 ## Reglas de trabajo acordadas
 
@@ -190,4 +193,5 @@ Datos confirmados por el autor: el departamento responsable es el Departamento d
 - No sobrescribir artefactos versionados de data/eval ni regenerar el benchmark sin autorización explícita.
 - No inferir el estado de Git: pedir git status actualizado.
 - Ningún fragmento se marca reviewed=true sin revisión humana del autor.
+- Al pegar instrucciones al asistente de código, las URL pueden convertirse en enlaces Markdown dentro del texto; comprobar con grep '](http' en los archivos editados.
 - Actualizar este documento al cerrar cada tarea o grupo de tareas, con confirmación previa.
