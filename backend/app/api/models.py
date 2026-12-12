@@ -5,7 +5,7 @@ Contains request/response schemas used across all endpoints.
 """
 
 import re
-from pydantic import BaseModel, ConfigDict, Field, StrictInt, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, field_validator, model_serializer
 from typing import Dict, List, Literal, Optional
 
 
@@ -203,8 +203,25 @@ class ProcedureStep(BaseModel):
     evidence_confidence: float = Field(ge=0.0, le=1.0)
     source_trust: Optional[float] = Field(default=None, ge=0.0, le=1.0)
     query_relevance: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    relevance_basis: Optional[Literal["lexical", "cross_script_type_match"]] = None
+    original_title: Optional[str] = None
+    original_description: Optional[str] = None
+    original_deadline_text: Optional[str] = None
+    original_required_documents: Optional[List[str]] = None
+    translation_status: Optional[Literal["machine_translated", "original_only"]] = None
     evidence_chunk_ids: List[str] = Field(default_factory=list)
     source_version_id: Optional[str] = None
+
+    @model_serializer(mode="wrap")
+    def serialize_optional_originals(self, handler):
+        data = handler(self)
+        for field in (
+            "original_title", "original_description", "original_deadline_text",
+            "original_required_documents", "translation_status",
+        ):
+            if data.get(field) is None:
+                data.pop(field, None)
+        return data
 
     @field_validator("title", "description", "source_title")
     @classmethod

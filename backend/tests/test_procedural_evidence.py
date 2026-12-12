@@ -49,13 +49,24 @@ def _test_review(chunk, procedure_type):
 def test_draft_map_covers_builtin_corpus_without_approvals(corpus):
     evidence_map = ProcedureGenerator().evidence_map
     assert set(evidence_map) == {chunk.id for chunk in corpus}
+    reviewed_id = "КубГУ (иностранные студенты)::0"
+    assert {chunk_id for chunk_id, entry in evidence_map.items() if entry["reviewed"]} == {reviewed_id}
     for chunk in corpus:
         entry = evidence_map[chunk.id]
         assert entry["title"] == chunk.title
         assert entry["source_url"] == chunk.source_url
-        assert entry["reviewed"] is False
-        assert entry["reviewed_by"] is None
-        assert entry["reviewed_date"] is None
+        if chunk.id == reviewed_id:
+            assert entry["reviewed"] is True
+            assert entry["reviewed_by"] == "Joan Tarazona"
+            assert entry["reviewed_date"] == "2026-12-12"
+            assert entry["source_trust"] == 0.7
+            assert entry["procedure_type"] == "registration"
+            assert entry["source_url"] == "https://www.kubsu.ru/ru/education/education_of_foreign_citizens"
+        else:
+            assert entry["reviewed"] is False
+            assert entry["reviewed_by"] is None
+            assert entry["reviewed_date"] is None
+            assert entry["source_trust"] == 0.0
         assert 0 <= entry["source_trust"] <= 1
         assert entry["rationale"]
 
@@ -132,6 +143,38 @@ def test_old_step_payload_remains_valid():
     )
     assert step.source_trust is None
     assert step.query_relevance is None
+    assert step.relevance_basis is None
+
+
+def test_real_reviewed_registration_russian_controls(corpus):
+    chunk = next(chunk for chunk in corpus if chunk.id == "КубГУ (иностранные студенты)::0")
+    generator = ProcedureGenerator()
+    control = "регистрация иностранных студентов на миграционный учет документы"
+    natural = "Как оформить регистрацию иностранного студента в общежитии КубГУ"
+
+    assessment = generator.assess_chunk(chunk, "registration", control)
+    assert assessment["query_relevance"] == pytest.approx(0.833333, abs=1e-6)
+    assert assessment["relevance_basis"] == "lexical"
+    result = generator.generate_steps("registration", [chunk], query=control)
+    assert result.status == "complete"
+    assert result.steps[0].relevance_basis == "lexical"
+    assert result.steps[0].evidence_confidence == 0.7
+
+    assessment = generator.assess_chunk(chunk, "registration", natural)
+    assert assessment["query_relevance"] == pytest.approx(0.333333, abs=1e-6)
+    assert assessment["relevance_basis"] == "lexical"
+    assert generator.generate_steps("registration", [chunk], query=natural).status == "abstained"
+
+    result = generator.generate_steps(
+        "registration", [chunk], query="registro migratorio estudiante extranjero"
+    )
+    assert result.status == "complete"
+    assert result.steps[0].relevance_basis == "cross_script_type_match"
+    assert result.steps[0].evidence_confidence == 0.7
+    assert result.steps[0].responsible_entity == (
+        "Департамент по международным связям КубГУ, паспортно-визовый сектор "
+        "(общежитие №5, кабинеты 114 и 115)."
+    )
 
 
 def test_relevance_requires_terms_and_matching_explicit_entities(corpus):

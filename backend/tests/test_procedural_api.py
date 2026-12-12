@@ -268,7 +268,7 @@ def test_service_translates_french_query_and_response_safely():
     assert result.steps[0].description.startswith("[fr]")
 
 
-def test_service_abstains_when_translation_loses_critical_information():
+def test_service_keeps_original_when_translation_loses_critical_information():
     service = _review_fixture(ProceduralService(
         _FakeRAGService(),
         _FakeProfileService(),
@@ -279,9 +279,15 @@ def test_service_abstains_when_translation_loses_critical_information():
         profile={"country": "Deutschland", "visa_type": "student"},
     )
     result = service.recommend(request, correlation_id="corr-de")
-    assert result.status == "abstained"
-    assert result.steps == []
-    assert result.abstention_reason == "response_translation_unavailable_or_unsafe"
+    assert result.status == "complete"
+    assert result.abstention_reason is None
+    step = result.steps[0]
+    assert step.translation_status == "original_only"
+    assert step.title == step.original_title
+    assert step.description == step.original_description
+    assert step.deadline_text == step.original_deadline_text == "Dentro de 7 días"
+    assert step.required_documents == step.original_required_documents
+    assert "translated deadline without its number" not in result.model_dump_json()
 
 
 def test_translation_integrity_rejects_added_or_removed_critical_values():

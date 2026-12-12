@@ -2,16 +2,19 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from datetime import date
 import json
 import math
 from pathlib import Path
 import re
 from typing import Dict, Iterable, List, Mapping, Optional, Tuple
+import unicodedata
 from urllib.parse import urlsplit
 
 from app.api.models import ProcedureStep, ProceduralRecommendation
 from app.config.logging_config import get_logger
+from procedural.classifier import ProcedureClassifier
 from trust.hallucination import assess_evidence_sufficiency
 
 
@@ -22,6 +25,25 @@ MIN_SOURCE_TRUST = 0.5
 MIN_QUERY_RELEVANCE = 0.5
 EVIDENCE_MAP_PATH = Path(__file__).with_name("evidence_map.json")
 logger = get_logger(__name__)
+
+
+def _dominant_script(text: str) -> Optional[str]:
+    counts: Counter = Counter()
+    for char in text:
+        if not char.isalpha():
+            continue
+        name = unicodedata.name(char, "")
+        if name.startswith(("CJK", "HIRAGANA", "KATAKANA", "HANGUL", "BOPOMOFO")):
+            script = "cjk"
+        elif name.startswith(("LATIN", "CYRILLIC", "ARABIC", "ARMENIAN")):
+            script = name.split(" ", 1)[0].lower()
+        else:
+            script = "other"
+        counts[script] += 1
+    if not counts:
+        return None
+    script, count = counts.most_common(1)[0]
+    return script if count * 5 >= sum(counts.values()) * 4 else None
 
 
 class ProcedureGenerator:
@@ -89,7 +111,10 @@ class ProcedureGenerator:
             "calendario financiero",
             "tiempo de procesamiento", "время обработки",
         ),
-        "entity": ("organismo", "responsable", "responsible", "place", "lugar", "место", "где"),
+        "entity": (
+            "organismo", "responsable", "responsible", "place", "lugar",
+            "место", "где", "куда обращаться",
+        ),
     }
     _ENTITY_BY_SOURCE = {
         "МВД РФ": "Ministerio del Interior de la Federación Rusa (МВД РФ)",
@@ -238,7 +263,14 @@ class ProcedureGenerator:
         title = str(chunk.get("title") or "").strip()
         url = chunk.get("source_url") or chunk.get("url")
         relevance = self._query_relevance(query, chunk, procedure_type)
-        result = {"admissible": False, "source_trust": None, "query_relevance": relevance}
+        query_script = _dominant_script(query)
+        chunk_script = _dominant_script(f"{title} {chunk.get('content') or ''}")
+        cross_script = bool(query_script and chunk_script and query_script != chunk_script)
+        basis = "cross_script_type_match" if cross_script else "lexical"
+        result = {
+            "admissible": False, "source_trust": None,
+            "query_relevance": relevance, "relevance_basis": basis,
+        }
         entry = self.evidence_map.get(chunk_id)
         if not isinstance(entry, dict) or entry.get("reviewed") is not True:
             return result
@@ -271,7 +303,15 @@ class ProcedureGenerator:
         if not math.isfinite(trust) or not 0.0 <= trust <= 1.0:
             return result
         result["source_trust"] = float(trust)
-        result["admissible"] = trust >= MIN_SOURCE_TRUST and relevance >= MIN_QUERY_RELEVANCE
+        if cross_script:
+            _, documents, deadline, entity = self._extract_chunk(chunk)
+            relevant = (
+                ProcedureClassifier().classify(query).procedure_type == procedure_type
+                and bool(documents and deadline and entity)
+            )
+        else:
+            relevant = relevance >= MIN_QUERY_RELEVANCE
+        result["admissible"] = trust >= MIN_SOURCE_TRUST and relevant
         return result
 
     def filter_admissible_chunks(self, chunks: Iterable, procedure_type: str, query: str) -> List[Dict]:
@@ -282,6 +322,7 @@ class ProcedureGenerator:
             if assessment["admissible"]:
                 chunk["source_trust"] = assessment["source_trust"]
                 chunk["query_relevance"] = assessment["query_relevance"]
+                chunk["relevance_basis"] = assessment["relevance_basis"]
                 admitted.append(chunk)
         return admitted
 
@@ -304,6 +345,16 @@ class ProcedureGenerator:
             warnings.append(
                 f"Se descartaron {rejected_count} fragmentos por no cumplir los criterios de admisibilidad."
             )
+        cross_script_count = sum(
+            chunk["relevance_basis"] == "cross_script_type_match" for chunk in chunks
+        )
+        if cross_script_count:
+            admission = "Se admitió 1 fragmento" if cross_script_count == 1 else (
+                f"Se admitieron {cross_script_count} fragmentos"
+            )
+            warnings.append(
+                f"{admission} por coincidencia de tipo de trámite entre escrituras."
+            )
 
         for chunk in chunks:
             source_url = chunk.get("source_url") or chunk.get("url")
@@ -322,7 +373,11 @@ class ProcedureGenerator:
             version_id = metadata.get("version_id") or chunk.get("version_id")
             source_trust = chunk["source_trust"]
             query_relevance = chunk["query_relevance"]
-            confidence = min(source_trust, query_relevance)
+            # Cross-script trust as evidence confidence is an uncalibrated hypothesis.
+            confidence = (
+                source_trust if chunk["relevance_basis"] == "cross_script_type_match"
+                else min(source_trust, query_relevance)
+            )
             for action_index, action in enumerate(actions):
                 step_documents = documents if action_index == 0 else []
                 steps.append(
@@ -339,6 +394,7 @@ class ProcedureGenerator:
                         evidence_confidence=confidence,
                         source_trust=source_trust,
                         query_relevance=query_relevance,
+                        relevance_basis=chunk["relevance_basis"],
                         evidence_chunk_ids=[chunk_id],
                         source_version_id=version_id,
                     )

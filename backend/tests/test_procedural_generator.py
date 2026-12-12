@@ -182,3 +182,125 @@ def test_generator_preserves_legal_deadline_before_processing_time():
     )
     assert recommendation.steps[0].deadline_days == 7
     assert recommendation.steps[0].deadline_text == "Dentro de 7 días"
+
+
+def _russian_registration():
+    return {
+        "id": "test::registration",
+        "source": "test",
+        "source_url": "https://example.test/registration",
+        "title": "Регистрация иностранных студентов",
+        "content": (
+            "ДОКУМЕНТЫ:\n1. Паспорт\nСРОКИ: В течение 7 рабочих дней\n"
+            "КУДА ОБРАЩАТЬСЯ: Паспортно-визовый сектор"
+        ),
+    }
+
+
+@pytest.mark.parametrize("query", [
+    "¿Cómo hago el registro migratorio?",
+    "registration of a foreign student",
+    "enregistrement migratoire etudiant etranger",
+    "Anmeldung auslaendischer Student",
+])
+def test_cross_script_registration_uses_reviewed_trust(query):
+    chunk = _russian_registration()
+    generator = _generator(chunk)
+    result = generator.generate_steps("registration", [chunk], query=query)
+    assert result.status == "complete"
+    assert result.steps[0].relevance_basis == "cross_script_type_match"
+    assert result.steps[0].evidence_confidence == result.steps[0].source_trust == 0.9
+    assert result.steps[0].query_relevance < 0.5
+    assert result.warnings == [
+        "Se admitió 1 fragmento por coincidencia de tipo de trámite entre escrituras."
+    ]
+    assert generator.assess_chunk(
+        dict(chunk, relevance=999, score=999, evidence_confidence=1),
+        "registration", query,
+    ) == generator.assess_chunk(chunk, "registration", query)
+
+
+@pytest.mark.parametrize(("field", "value"), [
+    ("reviewed", False),
+    ("procedure_type", "visa"),
+    ("source_trust", 0.49),
+    ("reviewed_by", ""),
+    ("reviewed_date", None),
+    ("rationale", ""),
+])
+def test_cross_script_requires_reviewed_matching_evidence(field, value):
+    chunk = _russian_registration()
+    generator = _generator(chunk)
+    generator.evidence_map[chunk["id"]][field] = value
+    assert not generator.assess_chunk(chunk, "registration", "registro migratorio")["admissible"]
+
+
+@pytest.mark.parametrize("query", [
+    "¿Cómo prorrogo mi visa de estudiante?",
+    "¿Cómo abro una cuenta bancaria en Rusia?",
+    "¿Cómo compro una tarjeta SIM?",
+])
+def test_cross_script_rejects_other_classified_intents(query):
+    chunk = _russian_registration()
+    result = _generator(chunk).generate_steps("registration", [chunk], query=query)
+    assert result.status == "abstained"
+    assert not result.steps
+
+
+@pytest.mark.parametrize("missing", [
+    "ДОКУМЕНТЫ:\n1. Паспорт\n",
+    "СРОКИ: В течение 7 рабочих дней\n",
+    "КУДА ОБРАЩАТЬСЯ: Паспортно-визовый сектор",
+])
+def test_cross_script_requires_every_registration_slot(missing):
+    chunk = _russian_registration()
+    chunk["content"] = chunk["content"].replace(missing, "")
+    assessment = _generator(chunk).assess_chunk(
+        chunk, "registration", "registro migratorio"
+    )
+    assert assessment["relevance_basis"] == "cross_script_type_match"
+    assert assessment["admissible"] is False
+
+
+@pytest.mark.parametrize(("query", "expected"), [
+    ("123 !", None), ("abcd абвг", None),
+    ("abcd а", "latin"), ("abc аб", None),
+    ("مرحبا", "arabic"), ("Հայերեն", "armenian"), ("中文", "cjk"),
+])
+def test_dominant_script_counts_only_letters(query, expected):
+    assert generator_module._dominant_script(query) == expected
+
+
+@pytest.mark.parametrize("query", ["123 !", "abcd абвг"])
+def test_unknown_query_script_uses_strict_lexical_route(query):
+    chunk = _russian_registration()
+    assessment = _generator(chunk).assess_chunk(chunk, "registration", query)
+    assert assessment["relevance_basis"] == "lexical"
+    assert assessment["admissible"] is False
+
+
+def test_unknown_chunk_script_uses_strict_lexical_route():
+    chunk = _russian_registration()
+    chunk["title"] = "abcd абвг"
+    chunk["content"] = ""
+    assessment = _generator(chunk).assess_chunk(chunk, "registration", "registro migratorio")
+    assert assessment["relevance_basis"] == "lexical"
+    assert assessment["admissible"] is False
+
+
+def test_cross_script_warning_aggregates_fragments_without_contents():
+    chunk = _russian_registration()
+    result = _generator(chunk).generate_steps(
+        "registration", [chunk, chunk], query="registro migratorio"
+    )
+    assert result.warnings == [
+        "Se admitieron 2 fragmentos por coincidencia de tipo de trámite entre escrituras."
+    ]
+
+
+def test_same_script_different_language_uses_strict_lexical_route():
+    chunk = _registration_chunk()
+    assessment = _generator(chunk).assess_chunk(chunk, "registration", "registration foreign student")
+    assert assessment["relevance_basis"] == "lexical"
+    assert assessment["query_relevance"] < 0.5
+    assert assessment["admissible"] is False

@@ -191,68 +191,81 @@ class ProceduralService:
         self,
         recommendation: ProceduralRecommendation,
         target_language: str,
-    ) -> bool:
-        translation_applied = False
+    ) -> None:
+        translated_russian = False
+        untranslated_russian = False
+        translated_other = False
+        untranslated_other = False
         for step in recommendation.steps:
             fields = [step.title, step.description]
-            if step.deadline_text:
+            has_deadline = bool(step.deadline_text)
+            if has_deadline:
                 fields.append(step.deadline_text)
-            translated_fields = []
-            for field in fields:
-                source_language = self.language_router.detect(field)
-                translated, applied = self.language_router.translate_checked(
-                    field,
-                    source_language=source_language,
-                    target_language=target_language,
-                    translator=self.translator,
-                )
-                if translated is None:
-                    return False
-                if not self.validate_translation_integrity(field, translated):
-                    logger.warning(
-                        "procedural_translation_integrity_failed",
-                        original_critical=sorted(
-                            self.language_router.critical_tokens(field)
-                        ),
-                        translated_critical=sorted(
-                            self.language_router.critical_tokens(translated)
-                        ),
-                    )
-                    return False
-                translated_fields.append(translated)
-                translation_applied = translation_applied or applied
-            step.title = translated_fields[0]
-            step.description = translated_fields[1]
-            if step.deadline_text:
-                step.deadline_text = translated_fields[2]
+            fields.extend(step.required_documents)
+            source_languages = [self.language_router.detect(field) for field in fields]
+            foreign_languages = set(source_languages) - {target_language}
+            if not foreign_languages:
+                continue
 
-            translated_documents = []
-            for document in step.required_documents:
-                source_language = self.language_router.detect(document)
-                translated, applied = self.language_router.translate_checked(
-                    document,
-                    source_language=source_language,
-                    target_language=target_language,
-                    translator=self.translator,
-                )
-                if translated is None:
-                    return False
-                if not self.validate_translation_integrity(document, translated):
-                    logger.warning(
-                        "procedural_translation_integrity_failed",
-                        original_critical=sorted(
-                            self.language_router.critical_tokens(document)
-                        ),
-                        translated_critical=sorted(
-                            self.language_router.critical_tokens(translated)
-                        ),
+            step.original_title = step.title
+            step.original_description = step.description
+            step.original_deadline_text = step.deadline_text
+            step.original_required_documents = list(step.required_documents)
+            translated_fields = []
+            applied_to_step = False
+            for field, source_language in zip(fields, source_languages):
+                try:
+                    translated, applied = self.language_router.translate_checked(
+                        field,
+                        source_language=source_language,
+                        target_language=target_language,
+                        translator=self.translator,
                     )
-                    return False
-                translated_documents.append(translated)
-                translation_applied = translation_applied or applied
-            step.required_documents = translated_documents
-        recommendation.translation_applied = translation_applied
-        return True
+                except Exception as error:
+                    logger.warning(
+                        "procedural_translation_failed", error_type=type(error).__name__
+                    )
+                    translated = None
+                    applied = False
+                if translated is None or not self.validate_translation_integrity(field, translated):
+                    if translated is not None:
+                        logger.warning("procedural_translation_integrity_failed")
+                    break
+                translated_fields.append(translated)
+                applied_to_step = applied_to_step or applied
+            else:
+                step.title = translated_fields[0]
+                step.description = translated_fields[1]
+                documents_start = 2
+                if has_deadline:
+                    step.deadline_text = translated_fields[2]
+                    documents_start = 3
+                step.required_documents = translated_fields[documents_start:]
+                step.translation_status = "machine_translated"
+                recommendation.translation_applied |= applied_to_step
+                translated_russian |= "ru" in foreign_languages
+                translated_other |= bool(foreign_languages - {"ru"})
+                continue
+            step.translation_status = "original_only"
+            untranslated_russian |= "ru" in foreign_languages
+            untranslated_other |= bool(foreign_languages - {"ru"})
+
+        if translated_russian:
+            warning = "Texto traducido automáticamente del ruso; el original en ruso es la referencia."
+            if warning not in recommendation.warnings:
+                recommendation.warnings.append(warning)
+        if untranslated_russian:
+            warning = "No fue posible traducir de forma segura; se muestra el texto original en ruso."
+            if warning not in recommendation.warnings:
+                recommendation.warnings.append(warning)
+        if translated_other:
+            warning = "Texto traducido automáticamente; el original es la referencia."
+            if warning not in recommendation.warnings:
+                recommendation.warnings.append(warning)
+        if untranslated_other:
+            warning = "No fue posible traducir de forma segura; se muestra el texto original."
+            if warning not in recommendation.warnings:
+                recommendation.warnings.append(warning)
 
     def recommend(
         self,
@@ -375,13 +388,8 @@ class ProceduralService:
             recommendation.evidence_sufficient = False
             recommendation.missing_information = list(evaluation.reasons)
             recommendation.abstention_reason = ";".join(evaluation.reasons)
-        elif not self._localize_recommendation(recommendation, response_language):
-            recommendation.status = "abstained"
-            recommendation.steps = []
-            recommendation.total_estimated_days = None
-            recommendation.evidence_sufficient = False
-            recommendation.missing_information = ["response_translation_unavailable_or_unsafe"]
-            recommendation.abstention_reason = "response_translation_unavailable_or_unsafe"
+        else:
+            self._localize_recommendation(recommendation, response_language)
         logger.info(
             "procedural_recommendation_completed",
             correlation_id=correlation_id,
