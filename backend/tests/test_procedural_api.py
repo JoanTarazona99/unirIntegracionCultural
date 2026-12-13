@@ -280,7 +280,7 @@ def test_service_keeps_original_when_translation_loses_critical_information():
         _FakeTranslator(lose_critical=True),
     ))
     request = ProceduralRequest(
-        query="Wie mache ich die Registrierung?",
+        query="Wie mache ich die Registrierung? Migrationsregistrierung Anmeldung",
         profile={"country": "Deutschland", "visa_type": "student"},
     )
     result = service.recommend(request, correlation_id="corr-de")

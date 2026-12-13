@@ -166,6 +166,7 @@ def test_unrelated_registration_neither_expands_nor_admits_cross_script(
         correlation_id="synthetic-topic-guard",
     )
 
-    assert rag.calls == [(query, "fr" if rag_type is AdaptiveRAG else None, NOT_PASSED)]
-    assert result.status != "complete"
-    assert not any(CHUNK["id"] in step.evidence_chunk_ids for step in result.steps)
+    assert rag.calls == []
+    assert result.status == "needs_clarification"
+    assert result.steps == []
+    assert CHUNK["id"] not in result.model_dump_json()

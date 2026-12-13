@@ -114,7 +114,7 @@ def test_unavailable_or_unsafe_translation_shows_only_original(translator):
 
 def test_same_language_has_no_original_fields_or_localization_warning():
     result = recommend(
-        make_service(), "регистрация иностранных студентов документы"
+        make_service(), "миграционн регистрация иностранных студентов"
     )
     assert result.status == "complete"
     step = result.steps[0]

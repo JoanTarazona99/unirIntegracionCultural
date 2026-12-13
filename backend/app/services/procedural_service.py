@@ -38,6 +38,33 @@ _FEEDBACK_WRITE_LOCK = threading.Lock()
 _REGISTRATION_RETRIEVAL_TERMS = (
     "регистрация миграционный учет иностранный студент"
 )
+_REGISTRATION_CLARIFICATION_QUESTIONS = {
+    "es": (
+        "Por ahora solo puedo orientarte sobre el registro migratorio de estudiantes "
+        "extranjeros en Rusia. ¿Es eso lo que necesitas? Si es así, vuelve a preguntar "
+        "incluyendo «registro migratorio»."
+    ),
+    "en": (
+        "For now I can only guide you on migration registration for international "
+        "students in Russia. Is that what you need? If so, please ask again including "
+        "“migration registration”."
+    ),
+    "fr": (
+        "Pour l'instant, je ne peux vous orienter que sur l'enregistrement migratoire "
+        "des étudiants étrangers en Russie. Est-ce bien ce dont vous avez besoin ? "
+        "Si oui, posez à nouveau votre question en incluant « enregistrement migratoire »."
+    ),
+    "de": (
+        "Derzeit kann ich nur zur Migrationsregistrierung für ausländische Studierende "
+        "in Russland beraten. Ist es das, was Sie brauchen? Falls ja, stellen Sie die "
+        "Frage bitte erneut mit dem Begriff „Migrationsregistrierung“."
+    ),
+    "ru": (
+        "Сейчас я могу помочь только с миграционным учётом иностранных студентов в "
+        "России. Это то, что вам нужно? Если да, задайте вопрос ещё раз, указав "
+        "«миграционный учёт»."
+    ),
+}
 
 
 def _retrieval_query_and_language(
@@ -310,6 +337,28 @@ class ProceduralService:
             if triage is not None
             else self.language_router.evidence_language(detected_language)
         )
+
+        if (
+            not initial_classification.missing_profile_fields
+            and initial_classification.procedure_type == "registration"
+            and not is_migration_registration_query(request.query)
+        ):
+            clarification_language = (
+                response_language
+                if response_language in _REGISTRATION_CLARIFICATION_QUESTIONS
+                else "es"
+            )
+            return self._clarification_response(
+                initial_classification,
+                profile,
+                "not_run",
+                correlation_id,
+                response_language=clarification_language,
+                evidence_language=evidence_language,
+                clarification_questions=[
+                    _REGISTRATION_CLARIFICATION_QUESTIONS[clarification_language]
+                ],
+            )
 
         if initial_classification.confidence < 0.6 or initial_classification.missing_profile_fields:
             questions = initial_classification.clarification_questions
