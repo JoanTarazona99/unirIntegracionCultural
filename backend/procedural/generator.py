@@ -26,6 +26,20 @@ MIN_QUERY_RELEVANCE = 0.5
 EVIDENCE_MAP_PATH = Path(__file__).with_name("evidence_map.json")
 logger = get_logger(__name__)
 
+_MIGRATION_TERMS = ("migrat", "migraci", "миграц")
+
+
+def _normalize_topic_text(text: str) -> str:
+    return "".join(
+        char for char in unicodedata.normalize("NFKD", text.lower())
+        if not unicodedata.category(char).startswith("M")
+    )
+
+
+def is_migration_registration_query(query: str) -> bool:
+    normalized = _normalize_topic_text(query)
+    return any(_normalize_topic_text(term) in normalized for term in _MIGRATION_TERMS)
+
 
 def _dominant_script(text: str) -> Optional[str]:
     counts: Counter = Counter()
@@ -306,7 +320,8 @@ class ProcedureGenerator:
         if cross_script:
             _, documents, deadline, entity = self._extract_chunk(chunk)
             relevant = (
-                ProcedureClassifier().classify(query).procedure_type == procedure_type
+                is_migration_registration_query(query)
+                and ProcedureClassifier().classify(query).procedure_type == procedure_type
                 and bool(documents and deadline and entity)
             )
         else:

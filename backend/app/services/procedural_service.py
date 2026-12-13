@@ -25,6 +25,7 @@ from app.config.logging_config import get_logger
 from app.domain.exceptions import AppError
 from atomic_json import atomic_write_json
 from procedural import ProcedureClassifier, ProcedureEvaluator, ProcedureGenerator
+from procedural.generator import is_migration_registration_query
 from procedural.language import ProcedureLanguageRouter
 
 logger = get_logger(__name__)
@@ -45,7 +46,10 @@ def _retrieval_query_and_language(
     if classification is None:
         return query, None
     language = classification.detected_language
-    if classification.procedure_type != "registration":
+    if (
+        classification.procedure_type != "registration"
+        or not is_migration_registration_query(query)
+    ):
         return query, language
     if query != _REGISTRATION_RETRIEVAL_TERMS and not query.endswith(
         " " + _REGISTRATION_RETRIEVAL_TERMS
@@ -339,7 +343,10 @@ class ProceduralService:
             request.query, initial_classification
         )
         retrieval_options = {"correlation_id": correlation_id}
-        if initial_classification.procedure_type == "registration":
+        if (
+            initial_classification.procedure_type == "registration"
+            and is_migration_registration_query(request.query)
+        ):
             retrieval_options["retrieval_query"] = retrieval_query
 
         if hasattr(self.rag_service, "retrieve_evidence_adaptive"):

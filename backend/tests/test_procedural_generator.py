@@ -199,9 +199,9 @@ def _russian_registration():
 
 @pytest.mark.parametrize("query", [
     "¿Cómo hago el registro migratorio?",
-    "registration of a foreign student",
+    "migration registration of a foreign student",
     "enregistrement migratoire etudiant etranger",
-    "Anmeldung auslaendischer Student",
+    "Anmeldung Registrierung auslaendischer Student Migration",
 ])
 def test_cross_script_registration_uses_reviewed_trust(query):
     chunk = _russian_registration()

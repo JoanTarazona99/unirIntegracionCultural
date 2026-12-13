@@ -48,8 +48,9 @@ def classification(procedure_type, language):
 def test_registration_expansion_is_idempotent(language, expected):
     assert _REGISTRATION_RETRIEVAL_TERMS == TERMS
     decision = classification("registration", language)
-    expanded, retrieval_language = _retrieval_query_and_language("query", decision)
-    assert expanded == "query " + TERMS
+    query = "registro migratorio"
+    expanded, retrieval_language = _retrieval_query_and_language(query, decision)
+    assert expanded == query + " " + TERMS
     assert retrieval_language == expected
     assert _retrieval_query_and_language(expanded, decision) == (expanded, expected)
 
@@ -57,8 +58,8 @@ def test_registration_expansion_is_idempotent(language, expected):
 @pytest.mark.parametrize("procedure_type", ["visa", "other"])
 def test_other_types_and_missing_classification_are_unchanged(procedure_type):
     assert _retrieval_query_and_language(
-        "query", classification(procedure_type, "fr")
-    ) == ("query", "fr")
+        "registro migratorio", classification(procedure_type, "fr")
+    ) == ("registro migratorio", "fr")
     assert _retrieval_query_and_language("query", None) == ("query", None)
 
 
