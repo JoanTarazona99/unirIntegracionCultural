@@ -59,6 +59,8 @@ class ProcedureClassifier:
         "registration": (
             "registro migratorio", "migration registration", "миграционн регистрац",
             "registro en el lugar", "place of stay registration",
+            "миграционный учет", "enregistrement migratoire", "registre migratoire",
+            "migrationsregistrierung",
         ),
         "enrollment": (
             "matricula universitaria", "university enrollment", "university admission",
