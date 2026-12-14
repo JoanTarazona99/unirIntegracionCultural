@@ -188,6 +188,24 @@ ProcedureType = Literal[
 ProcedureStatus = Literal["complete", "needs_clarification", "abstained"]
 
 
+class ApplicableNote(BaseModel):
+    kind: Literal["nationality_exemption", "housing_responsibility"]
+    text: str
+    language: str
+    original_text: str
+    days: Optional[int] = None
+    country: Optional[str] = None
+    housing: Optional[Literal["dorm", "rented"]] = None
+
+    @model_serializer(mode="wrap")
+    def serialize_optional_fields(self, handler):
+        data = handler(self)
+        for field in ("days", "country", "housing"):
+            if data.get(field) is None:
+                data.pop(field, None)
+        return data
+
+
 class ProcedureStep(BaseModel):
     """One actionable step with field-level evidence traceability."""
 
@@ -211,6 +229,7 @@ class ProcedureStep(BaseModel):
     translation_status: Optional[Literal["machine_translated", "original_only"]] = None
     evidence_chunk_ids: List[str] = Field(default_factory=list)
     source_version_id: Optional[str] = None
+    applicable_notes: Optional[List[ApplicableNote]] = None
 
     @model_serializer(mode="wrap")
     def serialize_optional_originals(self, handler):
@@ -221,6 +240,8 @@ class ProcedureStep(BaseModel):
         ):
             if data.get(field) is None:
                 data.pop(field, None)
+        if not data.get("applicable_notes"):
+            data.pop("applicable_notes", None)
         return data
 
     @field_validator("title", "description", "source_title")

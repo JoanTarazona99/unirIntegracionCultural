@@ -25,6 +25,7 @@ from app.config.logging_config import get_logger
 from app.domain.exceptions import AppError
 from atomic_json import atomic_write_json
 from procedural import ProcedureClassifier, ProcedureEvaluator, ProcedureGenerator
+from procedural.applicable_notes import localize_note
 from procedural.generator import has_unrelated_procedure_object, is_migration_registration_query
 from procedural.language import ProcedureLanguageRouter
 
@@ -248,6 +249,8 @@ class ProceduralService:
         translated_other = False
         untranslated_other = False
         for step in recommendation.steps:
+            for note in step.applicable_notes or []:
+                localize_note(note, target_language)
             fields = [step.title, step.description]
             has_deadline = bool(step.deadline_text)
             if has_deadline:

@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 
 from app.api.models import ProcedureStep, ProceduralRecommendation
 from app.config.logging_config import get_logger
+from procedural.applicable_notes import select_applicable_notes
 from procedural.classifier import ProcedureClassifier
 from trust.hallucination import assess_evidence_sufficiency
 
@@ -153,6 +154,8 @@ class ProcedureGenerator:
             "organismo", "responsable", "responsible", "place", "lugar",
             "место", "где", "куда обращаться",
         ),
+        "obligation": ("обязанность",),
+        "exceptions": ("исключения",),
     }
     _ENTITY_BY_SOURCE = {
         "МВД РФ": "Ministerio del Interior de la Federación Rusa (МВД РФ)",
@@ -249,6 +252,8 @@ class ProcedureGenerator:
             bullet = cls._BULLET_RE.match(line)
             item = numbered.group(2) if numbered else bullet.group(1) if bullet else None
             if item is not None:
+                if section in ("obligation", "exceptions"):
+                    continue
                 item_heading = cls._heading_type(item)
                 if item_heading and ":" in item:
                     value = item.split(":", 1)[1].strip()
@@ -279,6 +284,23 @@ class ProcedureGenerator:
                 responsible_entity = line
 
         return actions, documents, deadline_text, responsible_entity
+
+    @classmethod
+    def _note_sections(cls, chunk: Dict) -> Dict[str, str]:
+        sections: Dict[str, str] = {}
+        duplicates = set()
+        for raw_line in str(chunk.get("content") or "").splitlines():
+            line = raw_line.strip()
+            heading = cls._heading_type(line)
+            if heading not in ("obligation", "exceptions") or ":" not in line:
+                continue
+            if heading in sections:
+                duplicates.add(heading)
+            else:
+                sections[heading] = line.split(":", 1)[1].strip()
+        for heading in duplicates:
+            sections.pop(heading, None)
+        return sections
 
     @classmethod
     def _query_relevance(cls, query: str, chunk: Dict, procedure_type: str) -> float:
@@ -420,6 +442,11 @@ class ProcedureGenerator:
             )
             for action_index, action in enumerate(actions):
                 step_documents = documents if action_index == 0 else []
+                notes = None
+                if not steps:
+                    notes = select_applicable_notes(
+                        self._note_sections(chunk), self._profile_dict(user_profile)
+                    )
                 steps.append(
                     ProcedureStep(
                         step_number=len(steps) + 1,
@@ -437,6 +464,7 @@ class ProcedureGenerator:
                         relevance_basis=chunk["relevance_basis"],
                         evidence_chunk_ids=[chunk_id],
                         source_version_id=version_id,
+                        applicable_notes=notes,
                     )
                 )
 
