@@ -1,7 +1,7 @@
 # Estado del proyecto y lista de tareas
 
 
-Actualizado: 2026-12-14 (novena versión). Documento de continuidad: resume lo verificado y lo pendiente. No sustituye al código ni a los tests.
+Actualizado: 2026-12-14 (décima versión). Documento de continuidad: resume lo verificado y lo pendiente. No sustituye al código ni a los tests.
 
 
 ## Alcance de la propuesta (módulo de recomendaciones procedimentales)
@@ -18,10 +18,10 @@ Módulo que clasifica el tipo de trámite, usa el perfil del estudiante, genera 
 | 1. Tipos de trámite prioritarios | Parcial | Categorías en feedback: visa, registration, enrollment, housing, migration, other. Falta confirmar con el tutor. |
 | 2. Estructura de recomendaciones | Hecha | Esquema con pasos, plazo, avisos, información faltante y preguntas de aclaración. Desde e0853d4 el paso admite campos opcionales con el texto original y translation_status. |
 | 3. Clasificación del trámite | Hecha | Consulta de prueba clasificada como visa. Desde 52b27c1 las frases de registro migratorio en ruso, francés y alemán se clasifican como registration. |
-| 4. Generación de pasos | Parcial | Control de admisión (20bb45d). Texto de registro corregido (abeb10f). Fuente de KubSU para registro añadida al corpus v2 (b470af9) y revisada en el mapa (c09ae2c). Admisión entre escrituras y conservación del original (e0853d4). Expansión de la consulta de recuperación (612dd8a), guarda temática (f5ccbb1), aclaración para registro no migratorio (3afa30c), frases de registro migratorio en el clasificador (52b27c1) y suficiencia entre escrituras con guarda de objetos ajenos (6433e19). Estado medido en memoria con perfil sintético y sin traductor: las 18 combinaciones de paráfrasis migratorias en español completan con 1 paso (original ruso, sin traducción automática verificada) y las consultas con término de migración en francés, inglés, alemán y ruso medidas también completan; las consultas de registro sin término de migración piden aclaración y las que mezclan un término de migración con un objeto ajeno de la lista se abstienen. Ver las secciones B17(b), B17e y B17f, y B17g a B17k. |
+| 4. Generación de pasos | Parcial | Control de admisión (20bb45d). Texto de registro corregido (abeb10f). Fuente de KubSU para registro añadida al corpus v2 (b470af9) y revisada en el mapa (c09ae2c). Admisión entre escrituras y conservación del original (e0853d4). Expansión de la consulta de recuperación (612dd8a), guarda temática (f5ccbb1), aclaración para registro no migratorio (3afa30c), frases de registro migratorio en el clasificador (52b27c1), suficiencia entre escrituras con guarda de objetos ajenos (6433e19) y empaquetado de la imagen demo con el orquestador y el mapa curado (aca186a). Estado medido en memoria con perfil sintético y sin traductor: las 18 combinaciones de paráfrasis migratorias en español completan con 1 paso (original ruso, sin traducción automática verificada) y las consultas con término de migración en francés, inglés, alemán y ruso medidas también completan; las consultas de registro sin término de migración piden aclaración y las que mezclan un término de migración con un objeto ajeno de la lista se abstienen. Cuatro consultas se reprodujeron en una imagen candidata ejecutada en un contenedor aislado (ver B16). Ver las secciones B17(b), B17e y B17f, B17g a B17k y B16. |
 | 5. Verificación de evidencias por paso | Hecha como control | Puerta fail-closed: un fragmento solo es admisible si el mapa lo marca revisado. Un fragmento la supera (KubSU), por la ruta directa con consulta en ruso y por la ruta entre escrituras (e0853d4), que desde f5ccbb1 exige un término de migración en la consulta y desde 6433e19 ninguna palabra de la lista de objetos ajenos. La puerta de suficiencia del servicio no veta los pasos admitidos por esa ruta (6433e19). |
 | 6. Integración con el perfil | Parcial | La API acepta profile y context y pide datos faltantes. Sin perfil, el servicio devuelve needs_clarification antes de recuperar; esa petición tiene prioridad sobre la pregunta de tema de B17f y sobre la abstención de B17k. Sin respuesta que varíe según perfil. |
-| 7. 20-30 escenarios de prueba | Sin demostrar | Hay unas 60 consultas sintéticas medidas en memoria (8 originales, 15 negativas, 6 sondas, 12 paráfrasis, 8 de clasificación, 5 frases sugeridas y 8 adversariales) y pruebas automáticas derivadas, pero solo cubren registro migratorio y sus negativas; no son los escenarios del plan. |
+| 7. 20-30 escenarios de prueba | Sin demostrar | Hay unas 60 consultas sintéticas medidas en memoria (8 originales, 15 negativas, 6 sondas, 12 paráfrasis, 8 de clasificación, 5 frases sugeridas y 8 adversariales), cuatro de ellas reproducidas en un contenedor aislado, y pruebas automáticas derivadas, pero solo cubren registro migratorio y sus negativas; no son los escenarios del plan. |
 | 8. Evaluación de calidad | Parcial | Backend de feedback probado (200, duplicado 409, persistencia). Sin evaluación con usuarios. |
 | 9. Texto de la tesis | Pendiente | |
 | 10. Revisión final y defensa | Pendiente | |
@@ -30,7 +30,7 @@ Módulo que clasifica el tipo de trámite, usa el perfil del estudiante, genera 
 ## Demo Docker (línea B)
 
 
-Verificado el 2026-12-10 en entorno local, con la imagen construida antes del commit 20bb45d. La imagen no incluye los cambios posteriores (e0853d4, 612dd8a, f5ccbb1, 3afa30c, 52b27c1, 6433e19) ni el mapa curado (ver B16):
+Verificado el 2026-12-10 en entorno local, con la imagen construida antes del commit 20bb45d. Esa imagen no incluye los cambios posteriores (e0853d4, 612dd8a, f5ccbb1, 3afa30c, 52b27c1, 6433e19) ni el mapa curado. La imagen candidata unirintegracioncultural-demo:b16-candidate (2026-12-14) los incluye gracias a B16, pero no se ha promovido a imagen de la demo (ver B16 y B25):
 
 
 - Imagen backend de 329 MB, sin torch ni sentence_transformers. BM25 (rank_bm25) está instalado.
@@ -59,7 +59,7 @@ Medido en el contenedor (imagen anterior a 20bb45d):
 Causa: uso de una puntuación de ranking RRF como confianza de evidencia. Es estructural: un valor basado en rango no puede alcanzar 0.5 con la configuración por defecto. Los tests anteriores no lo detectaban porque usaban fixtures con relevance 0.9 o evidence_confidence fijo.
 
 
-Hallazgo de empaquetado: la imagen demo no contiene source_acquisition_orchestrator.py (Dockerfile.demo copia una lista explícita y .dockerignore lo excluye). Rompe /api/search y el chat (ModuleNotFoundError en search_and_generate); no afecta al flujo procedural.
+Hallazgo de empaquetado: la imagen demo no contiene source_acquisition_orchestrator.py (Dockerfile.demo copia una lista explícita y .dockerignore lo excluye). Rompe /api/search y el chat (ModuleNotFoundError en search_and_generate); no afecta al flujo procedural. Corregido en el empaquetado por B16 (aca186a); el efecto en /api/search y el chat no se ha probado.
 
 
 Corrección a la descripción previa del registro de fuentes: las cuatro entradas de data/source_registry.json tienen estado stale (mvd_foreigners, 7 fallos) o unreachable, sin versión activa ni descarga exitosa, y sus URLs son páginas de inicio. La rehidratación solo carga fuentes con estado active, así que el corpus efectivo es el del código (44 secciones hasta b470af9, 45 después).
@@ -381,17 +381,54 @@ Las consultas originales 1, 2 y 4 (es y fr) completan con 1 paso en ambas rutas 
 Suite tras B17i y B17j: 302 pruebas focalizadas y 764 pasadas, 7 fallidas, 5 errores y 44 excluidas. Suite tras B17k: 409 focalizadas y 871 pasadas, 7 fallidas, 5 errores y 44 excluidas. En ambas, los 12 casos fallidos son los conocidos (4 por CRLF, 2 por retriever denso, 1 por ENABLE_EXTERNAL_SEARCH=0 y 5 por TestClient/httpx) y no hay fallos nuevos. La guarda de las ejecuciones bloqueó los mismos eventos de red, procesos y mkdir de siempre.
 
 
-### Límites conocidos
+## B16: empaquetado de la imagen demo (commit aca186a)
+
+
+Implementado y validado el 2026-12-14: 2 archivos, 3 inserciones y 1 eliminación (.dockerignore y backend/Dockerfile.demo). El commit local edc6a80 pasó a aca186a tras git pull --rebase sobre 87ba9f3; el hash vigente es aca186a. El Dockerfile real es backend/Dockerfile.demo, con contexto en la raíz según docker-compose.demo.yml. No existe Dockerfile.demo.dockerignore, de modo que aplica el .dockerignore de la raíz.
+
+
+### Cambio
+
+
+- .dockerignore: excepciones !backend/source_acquisition_orchestrator.py (línea 15) y !backend/procedural/evidence_map.json (línea 63). No se amplió la inclusión de data/.
+- backend/Dockerfile.demo: el orquestador se añade al COPY de la línea 9 hacia /app/backend/. El mapa entra por el COPY existente de backend/procedural/ (línea 11), sin duplicar.
+- Uso en el código: enhanced_rag.py:2540 importa el orquestador, main.py:23 añade backend al path, y generator.py:26 y 93 definen y leen el mapa.
+
+
+### Construcción
+
+
+Dos intentos sin red fallaron porque pip no encontró fastapi==0.104.1. El tercero, con red limitada al paso pip, constructor clásico (DOCKER_BUILDKIT=0), sin --pull y con la base python:3.11-slim local, terminó. Etiqueta unirintegracioncultural-demo:b16-candidate, ID sha256:eecb413c41911a10082173dc72b0538b1df81f933b86bdb9a0fd39aff48ca523, 330,268 MB (1,268 MB más que la imagen anterior de 329 MB), usuario 10001:10001, WORKDIR /app/backend, puerto 8000/tcp, CMD uvicorn main:app --host 0.0.0.0 --port 8000, sin ENTRYPOINT. Los builds fallidos dejaron dos contenedores detenidos (lucid_chatterjee y awesome_cray) que no se han borrado.
+
+
+### Validación en ejecución
+
+
+Red nueva b16-validation-net creada con --internal, con solo el contenedor b16-validation conectado y sin salida TCP externa (el intento falló). Contenedor sin volúmenes ni montajes, con publicación 127.0.0.1:18000 hacia 8000 y las variables de docker-compose.demo.yml salvo volúmenes y puertos. El puerto publicado no respondió desde el host, como cabía esperar con una red interna; las peticiones se hicieron con python dentro del contenedor, como estaba autorizado. Perfil sintético (country synthetic, visa_type student, russian_level A1):
+
+
+| Consulta | Estado | Motivo | Pasos | Cita КубГУ | Retrieval |
+|---|---|---|---|---|---|
+| ¿Cómo hago el registro migratorio? | complete | ninguno | 1 | Sí | adaptive_weighted_rrf |
+| registro migratorio estudiante extranjero | complete | ninguno | 1 | Sí | adaptive_weighted_rrf |
+| registro migratorio de mi coche | abstained | unsupported_procedure_object | 0 | No | not_run |
+| ¿Cómo registro mi coche? | needs_clarification | ninguno | 0 | No | not_run |
+
+
+Las cuatro respuestas coinciden con las mediciones en memoria. Las dos completas llevan avisos de descarte de cuatro fragmentos, de admisión entre escrituras y de que no se pudo traducir de forma segura. Dentro del contenedor, /health respondió 200. El orquestador existe e importa; el mapa existe y la entrada КубГУ tiene reviewed=true, revisor presente, fecha 2026-12-12 y source_trust 0.7. No hay archivos de base de datos ni de feedback bajo /app/data. El contenedor y la red se eliminaron y el estado de Git siguió con solo los dos archivos modificados.
+
+
+## Límites conocidos
 
 
 1. La recuperación es BM25 léxico con canal dense vacío.
-2. La salida de red del contenedor no está bloqueada; solo la entrada se limita a loopback.
+2. La salida de red del contenedor no está bloqueada; solo la entrada se limita a loopback. La validación de B16 se hizo en una red interna temporal.
 3. Un fragmento está revisado en el mapa (KubSU, c09ae2c); las otras 44 entradas siguen con reviewed=false y source_trust 0.0 como marcador. Con B17i y B17j hay complete en el flujo completo con consultas que contienen un término de migración en español, francés, inglés, alemán y ruso (medidas), con el original en ruso y sin traducción automática verificada.
 4. query_relevance es léxica y se calcula con la consulta original. Con evidencia en otro idioma vale 0,0, medido; en la ruta entre escrituras (e0853d4) no interviene en la confianza del paso y desde B17i tampoco la puerta de suficiencia del servicio puede vetar esos pasos, de modo que la relevancia entre idiomas sigue sin medirse. Incluso en ruso, una consulta natural sobre el albergue dio 0,31 y se abstuvo: el umbral 0,5 es estricto. Las pruebas de consultas en francés y alemán pasan porque se añadieron esas preguntas al texto del fragmento de prueba; no demuestran funcionamiento entre idiomas.
 5. Umbrales 0.5 (admisión por fragmento) y 0.6 (promedio en el evaluador) sin calibrar.
 6. Las URL del mapa proceden del corpus y no están verificadas externamente, salvo la de KubSU para extranjeros. La URL kubsu.ru/faq da 404; las otras entradas FAQ no tienen una página que las respalde (la página kubsu.ru/ru/node/38730 trata de albergue y becas para estudiantes en general). La portada e-mfc.ru no respalda МФЦ::0.
 7. scripts/generate_procedural_examples.py no pasa la consulta al generador y ahora se abstendrá.
-8. /api/search y chat no funcionan en la imagen demo (módulo ausente).
+8. /api/search y chat no funcionaban en la imagen demo anterior (módulo ausente). B16 corrige el empaquetado, pero esos flujos no se han probado en la imagen candidata.
 9. Defectos previos: asyncio.run dentro de un event loop en la inicialización de la base de datos (cae a memoria) y fallo del reranker por el argumento language.
 10. Los mensajes del warmer no prueban carga real de pesos.
 11. Las traducciones de sources_i18n (ar, en, es, fr, vi, zh) de МВД РФ::0 conservan el texto antiguo. El endpoint devuelve la caché si existe, sin comprobar hash ni fecha.
@@ -413,6 +450,12 @@ Suite tras B17i y B17j: 302 pruebas focalizadas y 764 pasadas, 7 fallidas, 5 err
 27. La ruta del mismo alfabeto (consulta en ruso con fragmento en ruso) sigue dependiendo de la relevancia léxica mínima de 0,5: "как поставить на миграционный учет студента" se abstiene en las rutas A y B.
 28. El alemán se detecta a veces como inglés (por ejemplo "Migrationsregistrierung auslaendischer Student"), de modo que el idioma de respuesta y de aclaración puede ser el inglés.
 29. Las mediciones de B17g a B17k se hicieron con consultas sintéticas escritas por el autor y el asistente, sin consultas de usuarios reales.
+30. La imagen de la demo que usa docker-compose.demo.yml no se ha reemplazado ni reconstruido: no incluye los cambios de B17 ni de B16 hasta que se promueva la imagen candidata (B25).
+31. En la validación de B16, el puerto publicado no se probó desde el host (la red interna lo impide); las peticiones HTTP se hicieron con python dentro del contenedor.
+32. Los registros del contenedor mostraron fallos al precalentar ambos rerankers (relacionado con M08). No afectaron a las cuatro consultas validadas; su efecto en otras no está medido.
+33. En el contenedor, retrieval_mode fue adaptive_weighted_rrf aunque se estableció RETRIEVAL_MODE=keyword. Con el canal denso ausente, el resultado coincidió con la medición en memoria en las cuatro consultas.
+34. La comprobación de bases de datos y de feedback en la imagen se limitó a /app/data.
+35. Las dos consultas completas en el contenedor llevan avisos de descarte de fragmentos y de que no se pudo traducir de forma segura (no hay traductor); el paso se muestra en ruso.
 
 
 ## Tareas pendientes
@@ -423,12 +466,12 @@ Suite tras B17i y B17j: 302 pruebas focalizadas y 764 pasadas, 7 fallidas, 5 err
 
 - B08: documentar comandos y límites de la demo.
 - B10 (opcional): job de CI que solo construya la imagen.
-- B11: demostrar el camino complete con registro migratorio en el flujo completo y con consulta en español. Hecho en medición sintética tras B17i y B17j: las 18 combinaciones de paráfrasis en español completan, con el original ruso y sin traducción automática verificada. Falta una evaluación con consultas reales y con traductor real (límites 16 y 29).
+- B11: demostrar el camino complete con registro migratorio en el flujo completo y con consulta en español. Hecho en medición sintética tras B17i y B17j, y reproducido con dos consultas en un contenedor aislado (B16): las 18 combinaciones de paráfrasis en español completan, con el original ruso y sin traducción automática verificada. Falta una evaluación con consultas reales y con traductor real (límites 16 y 29).
 - B12: decidir qué hacer con el feedback ficticio del volumen.
-- B13 (opcional): limpieza de la imagen alpine y del archivo de entorno local.
+- B13 (opcional): limpieza de la imagen alpine y del archivo de entorno local, de los contenedores detenidos lucid_chatterjee y awesome_cray (restos de builds fallidos) y de la imagen candidata si deja de hacer falta. Requiere autorización de eliminación.
 - B14: HECHO (20bb45d). Confianza separada en source_trust y query_relevance.
 - B15: HECHO (20bb45d). Mapa curado con filtrado por tipo de trámite.
-- B16: incluir source_acquisition_orchestrator.py y backend/procedural/evidence_map.json en .dockerignore y Dockerfile.demo; reconstruir y comprobar importación. Sin esto, una imagen nueva no contendría el mapa (sistema vacío, abstención) ni reflejaría los cambios de B17. Commit separado. Requiere autorización de edición y reconstrucción.
+- B16: HECHO (aca186a). El orquestador y el mapa curado entran en la imagen; construida y validada en un contenedor aislado (ver B16). Queda B25 para promoverla a imagen de la demo y B24 para /api/search y el chat.
 - B17: recuperación y relevancia multilingües. (a) HECHO (e0853d4): admisión entre escrituras. (b) HECHO (612dd8a): expansión de la consulta de recuperación para registro. (c) HECHO (e0853d4): original conservado junto a la traducción. B17e HECHO (f5ccbb1): guarda temática. B17f HECHO (3afa30c): aclaración para registro no migratorio. B17g y B17g2 HECHO: diagnóstico de solo lectura. B17j HECHO (52b27c1): clasificador. B17i y B17k HECHO (6433e19): suficiencia entre escrituras y guarda de objetos ajenos.
 - B17d (opcional): omitir relevance_basis cuando es None en el serializador y probar la rama de avisos para idiomas distintos del ruso.
 - B17h (opcional, decisión del autor): decidir con evidencia si se amplía la lista de términos de migración (límite 19) y si se retiran de la lista de objetos las palabras ambiguas (límite 25).
@@ -441,6 +484,8 @@ Suite tras B17i y B17j: 302 pruebas focalizadas y 764 pasadas, 7 fallidas, 5 err
 - B21: HECHO (b470af9). Fuente nueva de KubSU, corpus v2 y benchmark fijado en v1.
 - B22 (opcional): campo de unidad para los plazos (laborables o naturales) en el paso procedimental, si se necesita un valor numérico.
 - B23: terminaciones de línea de data/eval. Añadir un .gitattributes que fije LF para data/eval y renormalizar esos archivos (al menos benchmark_extended.jsonl y benchmark_extended_reviewed_114_b3.jsonl), de modo que pasen también en Windows las cuatro pruebas de hash y manifiesto afectadas. Commit separado; requiere autorización.
+- B24 (opcional): comprobar /api/search y el chat en un contenedor aislado con la imagen candidata (límite 8). Requiere autorización de ejecución, y de red si el flujo la necesita.
+- B25: decidir y ejecutar la promoción de la imagen candidata a imagen de la demo (etiqueta que usa docker-compose.demo.yml), conservando el volumen unirintegracioncultural_demo_feedback (límite 30). Requiere autorización de construcción, arranque y volúmenes.
 
 
 ### Línea A (feedback)
@@ -460,7 +505,7 @@ Suite tras B17i y B17j: 302 pruebas focalizadas y 764 pasadas, 7 fallidas, 5 err
 - M03: warnings de NumPy y python-multipart.
 - M04: avisos de Node 20 y migración de ubuntu-latest.
 - M07: defecto de asyncio.run en la inicialización de la base de datos.
-- M08: reranker no admite el argumento language.
+- M08: reranker no admite el argumento language; los registros del contenedor de B16 muestran fallos al precalentar ambos rerankers (límite 32).
 - M09: ejecutar la demo en equipos con RAM limitada.
 - M10: incompatibilidad TestClient/httpx en venv311 (cinco pruebas de API con error). Requiere decidir la versión de httpx o starlette; sin instalar paquetes sin autorización.
 
@@ -468,11 +513,10 @@ Suite tras B17i y B17j: 302 pruebas focalizadas y 764 pasadas, 7 fallidas, 5 err
 ## Orden propuesto
 
 
-1. B16: empaquetado, en commit separado, para que la demo refleje B17 y el mapa curado.
-2. Los 20-30 escenarios de la etapa 7, incluidos los que deben abstenerse o pedir aclaración, con consultas reales si se consiguen (límite 29).
-3. B23, M10, B19, B20, B18 para МВД РФ::0 y МФЦ::0.
-4. B17h, B17l y B17m según lo que muestren los escenarios.
-5. Evaluar (etapa 8).
+1. Los 20-30 escenarios de la etapa 7, incluidos los que deben abstenerse o pedir aclaración, con consultas reales si se consiguen (límite 29).
+2. B25 y B24, para que la demo refleje B16 y B17; después B23, M10, B19, B20 y B18 para МВД РФ::0 y МФЦ::0.
+3. B17h, B17l y B17m según lo que muestren los escenarios.
+4. Evaluar (etapa 8).
 
 
 ## Reglas de trabajo acordadas
@@ -489,4 +533,6 @@ Suite tras B17i y B17j: 302 pruebas focalizadas y 764 pasadas, 7 fallidas, 5 err
 - Cuando un cambio de comportamiento rompe una prueba existente, cambiar su entrada y conservar las aserciones; cambiar aserciones solo con justificación explícita y comprobando qué cobertura se pierde.
 - La guarda de las ejecuciones permite crear, escribir, borrar y reemplazar archivos solo dentro de un temporal nuevo; bloquear borrados dentro de ese temporal rompe pytest y invalida la comparación. El asistente no borra sus propios temporales.
 - Las pruebas de una corrección deben comprobar el resultado de extremo a extremo y no solo un predicado intermedio (lección de B17f), y toda alternativa que relaje una puerta de admisión se mide con un conjunto adversarial antes de confirmarse (lección de B17i).
+- Las validaciones en ejecución de imágenes usan una etiqueta nueva, una red Docker interna temporal y ningún volumen, y se retiran al terminar; no se usa la red bridge por defecto.
+- Tras un git pull --rebase, el hash de un commit local cambia: citar el hash final tras el push.
 - Actualizar este documento al cerrar cada tarea o grupo de tareas, con confirmación previa.
