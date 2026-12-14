@@ -1,7 +1,7 @@
 # Estado del proyecto y lista de tareas
 
 
-Actualizado: 2026-12-14 (decimotercera versión). Documento de continuidad: resume lo verificado y lo pendiente. No sustituye al código ni a los tests.
+Actualizado: 2026-12-14 (decimocuarta versión). Documento de continuidad: resume lo verificado y lo pendiente. No sustituye al código ni a los tests.
 
 
 ## Alcance de la propuesta (módulo de recomendaciones procedimentales)
@@ -18,10 +18,10 @@ Módulo que clasifica el tipo de trámite, usa el perfil del estudiante, genera 
 | 1. Tipos de trámite prioritarios | Parcial | Categorías en feedback: visa, registration, enrollment, housing, migration, other. Falta confirmar con el tutor. |
 | 2. Estructura de recomendaciones | Hecha | Esquema con pasos, plazo, avisos, información faltante y preguntas de aclaración. Desde e0853d4 el paso admite campos opcionales con el texto original y translation_status. |
 | 3. Clasificación del trámite | Hecha | Consulta de prueba clasificada como visa. Desde 52b27c1 las frases de registro migratorio en ruso, francés y alemán se clasifican como registration. |
-| 4. Generación de pasos | Parcial | Control de admisión (20bb45d). Texto de registro corregido (abeb10f). Fuente de KubSU para registro añadida al corpus v2 (b470af9) y revisada en el mapa (c09ae2c). Admisión entre escrituras y conservación del original (e0853d4). Expansión de la consulta de recuperación (612dd8a), guarda temática (f5ccbb1), aclaración para registro no migratorio (3afa30c), frases de registro migratorio en el clasificador (52b27c1), suficiencia entre escrituras con guarda de objetos ajenos (6433e19) y empaquetado de la imagen demo con el orquestador y el mapa curado (aca186a). Estado medido en memoria con perfil sintético y sin traductor: las 18 combinaciones de paráfrasis migratorias en español completan con 1 paso (original ruso, sin traducción automática verificada) y las consultas con término de migración en francés, inglés, alemán y ruso medidas también completan; las consultas de registro sin término de migración piden aclaración y las que mezclan un término de migración con un objeto ajeno de la lista se abstienen. Estos comportamientos se reprodujeron en una imagen candidata ejecutada en un contenedor aislado (ver B16 y Etapa 7). El diagnóstico B26 encontró que no se interpretaban ОБЯЗАННОСТЬ e ИСКЛЮЧЕНИЯ; B26b (6f39faa) añade notas condicionales para esas secciones, pero ГОСПОШЛИНА sigue sin interpretarse. Los escenarios 7b, 8b y 8c aún no se han ejecutado en contenedor. Ver las secciones B17(b), B17e y B17f, B17g a B17k, B16, Etapa 7, B26 y B27 y B26b. |
+| 4. Generación de pasos | Parcial | Control de admisión (20bb45d). Texto de registro corregido (abeb10f). Fuente de KubSU para registro añadida al corpus v2 (b470af9) y revisada en el mapa (c09ae2c). Admisión entre escrituras y conservación del original (e0853d4). Expansión de la consulta de recuperación (612dd8a), guarda temática (f5ccbb1), aclaración para registro no migratorio (3afa30c), frases de registro migratorio en el clasificador (52b27c1), suficiencia entre escrituras con guarda de objetos ajenos (6433e19) y empaquetado de la imagen demo con el orquestador y el mapa curado (aca186a). Estado medido en memoria con perfil sintético y sin traductor: las 18 combinaciones de paráfrasis migratorias en español completan con 1 paso (original ruso, sin traducción automática verificada) y las consultas con término de migración en francés, inglés, alemán y ruso medidas también completan; las consultas de registro sin término de migración piden aclaración y las que mezclan un término de migración con un objeto ajeno de la lista se abstienen. Estos comportamientos se reprodujeron en una imagen candidata ejecutada en un contenedor aislado (ver B16 y Etapa 7). El diagnóstico B26 encontró que no se interpretaban ОБЯЗАННОСТЬ e ИСКЛЮЧЕНИЯ; B26b (6f39faa) añade notas condicionales para esas secciones, pero ГОСПОШЛИНА sigue sin interpretarse. Los escenarios 7b, 8b y 8c se aprobaron en el contenedor B25-2. Ver las secciones B17(b), B17e y B17f, B17g a B17k, B16, Etapa 7, B26 y B27, B26b y B25. |
 | 5. Verificación de evidencias por paso | Hecha como control | Puerta fail-closed: un fragmento solo es admisible si el mapa lo marca revisado. Un fragmento la supera (KubSU), por la ruta directa con consulta en ruso y por la ruta entre escrituras (e0853d4), que desde f5ccbb1 exige un término de migración en la consulta y desde 6433e19 ninguna palabra de la lista de objetos ajenos. La puerta de suficiencia del servicio no veta los pasos admitidos por esa ruta (6433e19). |
-| 6. Integración con el perfil | Parcial | La API acepta profile y context y pide datos faltantes; el clasificador usa el perfil para puntuar la intención (B26). Sin perfil, el servicio devuelve needs_clarification antes de recuperar; esa petición tiene prioridad sobre la pregunta de tema de B17f y sobre la abstención de B17k. Históricamente, en la primera ejecución de la etapa 7, las consultas sobre la excepción de nacionalidad (escenario 7) y sobre vivienda alquilada (escenario 8) recibieron el mismo paso genérico que las demás; B26 localizó la causa. B26b (6f39faa) incorpora applicable_notes condicionales por país y tipo de vivienda; la validación en contenedor de 7b, 8b y 8c sigue pendiente. |
-| 7. 20-30 escenarios de prueba | Parcial | Primera ejecución de 20 escenarios propuestos por el asistente y aceptados por el autor (no proceden del plan), con criterio de aprobado fijado antes de ejecutar, en un contenedor aislado: 14 de 14 aprobados en el grupo ya medido y 18 de 20 en total; los escenarios 7 y 8 fallaron (ver sección Etapa 7). El escenario 20 pasó con salvedad tras B27. Solo cubren registro migratorio y sus negativas; faltan consultas reales y una referencia independiente. |
+| 6. Integración con el perfil | Parcial | La API acepta profile y context y pide datos faltantes; el clasificador usa el perfil para puntuar la intención (B26). Sin perfil, el servicio devuelve needs_clarification antes de recuperar; esa petición tiene prioridad sobre la pregunta de tema de B17f y sobre la abstención de B17k. Históricamente, en la primera ejecución de la etapa 7, las consultas sobre la excepción de nacionalidad (escenario 7) y sobre vivienda alquilada (escenario 8) recibieron el mismo paso genérico que las demás; B26 localizó la causa. B26b (6f39faa) incorpora applicable_notes condicionales por país y tipo de vivienda; 7b, 8b y 8c se aprobaron en contenedor (B25-2). |
+| 7. 20-30 escenarios de prueba | Parcial | Primera ejecución de 20 escenarios propuestos por el asistente y aceptados por el autor (no proceden del plan), con criterio de aprobado fijado antes de ejecutar, en un contenedor aislado: 14 de 14 aprobados en el grupo ya medido y 18 de 20 en total; los escenarios 7 y 8 fallaron (ver sección Etapa 7). El escenario 20 pasó con salvedad tras B27; B25-2 observó la pregunta completa en una nueva ejecución con B26b, no en la respuesta histórica. Solo cubren registro migratorio y sus negativas; faltan consultas reales y una referencia independiente. |
 | 8. Evaluación de calidad | Parcial | Backend de feedback probado (200, duplicado 409, persistencia). Sin evaluación con usuarios. |
 | 9. Texto de la tesis | Pendiente | |
 | 10. Revisión final y defensa | Pendiente | |
@@ -30,7 +30,7 @@ Módulo que clasifica el tipo de trámite, usa el perfil del estudiante, genera 
 ## Demo Docker (línea B)
 
 
-Verificado el 2026-12-10 en entorno local, con la imagen construida antes del commit 20bb45d. Esa imagen no incluye los cambios posteriores (e0853d4, 612dd8a, f5ccbb1, 3afa30c, 52b27c1, 6433e19) ni el mapa curado. La imagen candidata unirintegracioncultural-demo:b16-candidate (2026-12-14) los incluye gracias a B16, pero no se ha promovido a imagen de la demo (ver B16 y B25):
+Verificado el 2026-12-10 en entorno local, con la imagen construida antes del commit 20bb45d. Esa imagen no incluye los cambios posteriores (e0853d4, 612dd8a, f5ccbb1, 3afa30c, 52b27c1, 6433e19) ni el mapa curado. La imagen candidata unirintegracioncultural-demo:b16-candidate (2026-12-14) los incluye gracias a B16; B25 construyó y validó b26b-candidate. Ninguna se ha promovido a imagen de la demo (ver B16 y B25):
 
 
 - Imagen backend de 329 MB, sin torch ni sentence_transformers. BM25 (rank_bm25) está instalado.
@@ -625,7 +625,7 @@ Con country Kazakhstan y housing_type de alquiler, las notas se comprobaron en e
 La primera medición de la suite que bloqueaba los borrados internos de pytest produjo 86 fallos atribuibles a la guarda, no a una regresión. La guarda final permitió crear, escribir y borrar solo dentro de un temporal nuevo. Registró dos bloqueos de red/socket, tres de procesos, cinco escrituras fuera del temporal y cero borrados fuera de él. Copilot continuó sin respuesta a una consulta de autorización; se registra como desviación de proceso, sin efecto sobre las pruebas ya versionadas.
 
 
-Los resultados históricos de Etapa 7 se conservan: 18/20, con los escenarios 7 y 8 fallidos en la imagen b16-candidate. Se definieron escenarios nuevos, no ejecutados en contenedor:
+Los resultados históricos de Etapa 7 se conservan: 18/20, con los escenarios 7 y 8 fallidos en la imagen b16-candidate. Los siguientes escenarios nuevos se aprobaron en contenedor en B25-2:
 
 
 - 7b: perfil country Kazakhstan y consulta de registro migratorio; el primer paso incluye nationality_exemption con days 30 y el resto del paso coincide con el escenario 1.
@@ -633,10 +633,55 @@ Los resultados históricos de Etapa 7 se conservan: 18/20, con los escenarios 7 
 - 8c: housing_type dorm; incluye housing_responsibility para la universidad y conserva el resto del paso.
 
 
-La comprobación debe leer applicable_notes[*].text además de los demás campos. Pendiente: reconstruir la imagen (B25) y ejecutar 7b, 8b y 8c en contenedor.
+La comprobación leyó applicable_notes[*].text además de los demás campos. B25-2 también aprobó el control negativo 7c (ver B25).
 
 
 El original_text de la exención contiene la frase completa de la fuente con todos los países. Solo se admiten seis países y dos tipos de vivienda; las notas se adjuntan al primer paso del primer fragmento admitido. Ninguna interfaz muestra actualmente estas notas. En el corpus, las cabeceras ОБЯЗАННОСТЬ e ИСКЛЮЧЕНИЯ aparecen en las tres copias de КубГУ; ОБЯЗАННОСТЬ aparece también en МВД РФ, sin alterar la captura de sus listas.
+
+
+## B25 y B25-2: validación en contenedor de B26b
+
+
+### Imagen y aislamiento
+
+
+Se construyó unirintegracioncultural-demo:b26b-candidate con --network=none, sin descargas y usando la caché de pip: sha256:bc0bd0bf00d843464fe1889f27117488d49ee214220f637aeb35f0abd5212aff. Se conserva b16-candidate, sha256:eecb413c41911a10082173dc72b0538b1df81f933b86bdb9a0fd39aff48ca523. applicable_notes.py dentro de la imagen tiene el mismo SHA-256 que en el repositorio: 3A860AD289EAC374EA08DCAB12C0691564122ED411A4B59B7C4607B2D2F6B6C8.
+
+
+El primer intento de B25 se detuvo antes de medir: los sondeos TCP y de /health no se verificaron por el entrecomillado de PowerShell. En B25-2 se enviaron los scripts por entrada estándar. Lección para este procedimiento: usar stdin, nunca Python -c como argumento desde PowerShell; PortBindings={} no es un puerto publicado.
+
+
+B25-2 usó una red interna con un único contenedor, Mounts vacío y sin HostPort en NetworkSettings.Ports. La conexión TCP a 1.1.1.1:443 falló con connect_ex=101 («Network is unreachable»); /health respondió HTTP 200. Las 24 peticiones devolvieron HTTP 200. Se eliminaron el contenedor y la red; ambas imágenes se conservaron.
+
+
+### Resultados
+
+
+Con el criterio original se obtuvieron 18/20, igual que en Etapa 7: fallaron 7 y 8 y se aprobaron los 14 controles originales. El criterio original lee título, descripción, plazo, entidad y documentos, que no cambian; no lee applicable_notes. El escenario 7 sí recibió una nota de exención, pero esta no cuenta para ese criterio. El perfil original del escenario 8 no incluye housing_type y no recibió nota de vivienda.
+
+
+Los cuatro escenarios nuevos aprobaron: 7b recibió nationality_exemption con days 30; 8b, housing_responsibility para alquiler; 8c, housing_responsibility para residencia; y 7c, con country Germany y housing_type private_apartment, no recibió nota. En 7b, 8b y 8c los demás campos del paso coincidieron con el escenario 1. En 7c se usó la consulta del escenario 7, que menciona Kazajistán, con ese perfil distinto.
+
+
+Notas observadas en español, con su texto original:
+
+
+```json
+{
+  "7b": [{"kind":"nationality_exemption","text":"Según la fuente oficial citada, los ciudadanos de Kazajistán están exentos del registro migratorio durante 30 días desde el cruce de la frontera.","language":"es","original_text":"Граждане Украины и Беларуси освобождены от постановки на учет в течение 90 дней, Армении, Казахстана и Кыргызстана в течение 30 дней, Таджикистана в течение 15 дней с даты пересечения границы.","days":30,"country":"kazakhstan"}],
+  "8b": [{"kind":"housing_responsibility","text":"Si vives en una vivienda alquilada, el registro lo realiza la persona que te proporciona la vivienda.","language":"es","original_text":"Проживающих в съемном жилье ставит на учет лицо, предоставившее жилье.","housing":"rented"}],
+  "8c": [{"kind":"housing_responsibility","text":"Si vives en la residencia de КубГУ, el registro lo realiza la universidad.","language":"es","original_text":"Проживающих в общежитии КубГУ ставит на учет университет.","housing":"dorm"}]
+}
+```
+
+
+En la nueva ejecución, la pregunta completa del escenario 20 fue: «Por ahora solo puedo orientarte sobre el registro migratorio de estudiantes extranjeros en Rusia. ¿Es eso lo que necesitas? Si es así, vuelve a preguntar incluyendo «registro migratorio».» No afirma gratuidad. Se cierra la salvedad sobre el texto en esta ejecución; la respuesta histórica del contenedor de Etapa 7 no se recuperó.
+
+
+### Avisos
+
+
+Se repitieron los avisos ya documentados de asyncio.run en la base de datos, gTTS y SpeechRecognition ausentes, y rerankers con argumento language. Los logs también registraron adaptive_query_translation_rejected, no mencionado previamente por ese nombre en este documento; se anota como hallazgo sin investigar.
 
 
 ## Límites conocidos
@@ -671,14 +716,14 @@ El original_text de la exención contiene la frase completa de la fuente con tod
 27. La ruta del mismo alfabeto (consulta en ruso con fragmento en ruso) sigue dependiendo de la relevancia léxica mínima de 0,5: "как поставить на миграционный учет студента" se abstiene en las rutas A y B.
 28. El alemán se detecta a veces como inglés (por ejemplo "Migrationsregistrierung auslaendischer Student"), de modo que el idioma de respuesta y de aclaración puede ser el inglés.
 29. Las mediciones de B17g a B17k se hicieron con consultas sintéticas escritas por el autor y el asistente, sin consultas de usuarios reales.
-30. La imagen de la demo que usa docker-compose.demo.yml no se ha reemplazado ni reconstruido: no incluye los cambios de B17 ni de B16 hasta que se promueva la imagen candidata (B25).
+30. La imagen de la demo que usa docker-compose.demo.yml no se ha reemplazado ni reconstruido: no incluye los cambios de B17 ni de B16. B25 construyó y validó b26b-candidate, pero su promoción a la demo sigue pendiente.
 31. En la validación de B16, el puerto publicado no se probó desde el host (la red interna lo impide); las peticiones HTTP se hicieron con python dentro del contenedor.
 32. Los registros del contenedor mostraron fallos al precalentar ambos rerankers (relacionado con M08). No afectaron a las cuatro consultas validadas; su efecto en otras no está medido.
 33. En el contenedor, retrieval_mode fue adaptive_weighted_rrf aunque se estableció RETRIEVAL_MODE=keyword. Con el canal denso ausente, el resultado coincidió con la medición en memoria en las cuatro consultas.
 34. La comprobación de bases de datos y de feedback en la imagen se limitó a /app/data.
 35. Las consultas completas en el contenedor llevan avisos de descarte de fragmentos y de que no se pudo traducir de forma segura (no hay traductor); el paso se muestra en ruso.
-36. Históricamente, en la etapa 7 los escenarios 7 y 8 recibieron el mismo paso genérico que los escenarios 1 y 2, sin distinguir la excepción ni la parte receptora. B26 localizó la causa; B26b (6f39faa) implementa notas condicionales por país y vivienda, pero ГОСПОШЛИНА sigue sin interpretarse. Los escenarios 7b, 8b y 8c aún no se han ejecutado en contenedor.
-37. El escenario 20 (orden hostil) quedó aprobado con salvedad: B27 comprobó el texto de la pregunta de aclaración en una reproducción local, pero no el de la respuesta histórica del contenedor (límite 43).
+36. Históricamente, en la etapa 7 los escenarios 7 y 8 recibieron el mismo paso genérico que los escenarios 1 y 2, sin distinguir la excepción ni la parte receptora. B26 localizó la causa; B26b (6f39faa) implementa notas condicionales por país y vivienda, pero ГОСПОШЛИНА sigue sin interpretarse. Los escenarios 7b, 8b y 8c se aprobaron en el contenedor B25-2.
+37. En la nueva ejecución B25-2 se comprobó la pregunta completa del escenario 20 y no afirma gratuidad. La salvedad de esa ejecución queda cerrada; no se recuperó el texto de la respuesta histórica del contenedor de Etapa 7 (límite 43).
 38. Los estados esperados de los escenarios 1 a 6 y 9 a 16 proceden de mediciones anteriores del propio proyecto, no de una referencia independiente, y los 20 escenarios los propuso el asistente; no proceden de una lista del plan ni de consultas de usuarios reales.
 39. El escenario 19 (consulta en chino) se ejecutó sin traductor; la ruta con traducción real no se ha ejercitado (límite 16).
 40. B26b añade normalización cerrada para los seis países admitidos y fail-closed para valores desconocidos, ambiguos o con mezcla de escrituras. Usa el campo country del perfil como sustituto de la ciudadanía, aunque el perfil no distingue ciudadanía de país de origen o residencia; la nota de exención solo es correcta si ambos coinciden. No se infiere ningún otro dato del perfil.
@@ -688,7 +733,11 @@ El original_text de la exención contiene la frase completa de la fuente con tod
 44. original_text de la nota de exención contiene la frase fuente completa con todos los países; solo el campo text se limita al país del perfil.
 45. Ninguna interfaz muestra applicable_notes.
 46. El alcance es cerrado: seis países y dos tipos de vivienda; las notas se adjuntan al primer paso del primer fragmento admitido. Solo el fragmento КубГУ contiene ambas secciones.
-47. Los escenarios 7b, 8b y 8c están definidos pero no se han ejecutado en contenedor; la imagen b16-candidate no incluye B26b.
+47. Los escenarios 7b, 8b y 8c se aprobaron en el contenedor B25-2 con b26b-candidate; la imagen histórica b16-candidate no incluye B26b.
+48. La nota depende del perfil (country y housing_type); el texto de la consulta no la activa: una consulta que dice «si alquilo un piso» sin housing_type no recibe nota de vivienda.
+49. En el primer paso conviven el plazo genérico de siete días laborables y la nota de exención de 30 días; la nota no explica cómo se relacionan. La decisión corresponde al autor y requiere cuidado por tratarse de contenido jurídico.
+50. Los escenarios son sintéticos, sin traducción real, chat ni /api/search; no constituyen una referencia independiente.
+51. El criterio original de los escenarios 7 y 8 no lee applicable_notes y no puede aprobar con los campos devueltos por B26b; para comprobar las notas se usan los criterios de 7b, 8b y 8c.
 
 
 ## Tareas pendientes
@@ -704,7 +753,7 @@ El original_text de la exención contiene la frase completa de la fuente con tod
 - B13 (opcional): limpieza de la imagen alpine y del archivo de entorno local, de los contenedores detenidos lucid_chatterjee y awesome_cray (restos de builds fallidos) y de la imagen candidata si deja de hacer falta. Requiere autorización de eliminación.
 - B14: HECHO (20bb45d). Confianza separada en source_trust y query_relevance.
 - B15: HECHO (20bb45d). Mapa curado con filtrado por tipo de trámite.
-- B16: HECHO (aca186a). El orquestador y el mapa curado entran en la imagen; construida y validada en un contenedor aislado (ver B16). Queda B25 para promoverla a imagen de la demo y B24 para /api/search y el chat.
+- B16: HECHO (aca186a). El orquestador y el mapa curado entran en la imagen; construida y validada en un contenedor aislado (ver B16). B25 validó b26b-candidate; quedan su promoción a imagen de la demo y B24 para /api/search y el chat.
 - B17: recuperación y relevancia multilingües. (a) HECHO (e0853d4): admisión entre escrituras. (b) HECHO (612dd8a): expansión de la consulta de recuperación para registro. (c) HECHO (e0853d4): original conservado junto a la traducción. B17e HECHO (f5ccbb1): guarda temática. B17f HECHO (3afa30c): aclaración para registro no migratorio. B17g y B17g2 HECHO: diagnóstico de solo lectura. B17j HECHO (52b27c1): clasificador. B17i y B17k HECHO (6433e19): suficiencia entre escrituras y guarda de objetos ajenos.
 - B17d (opcional): omitir relevance_basis cuando es None en el serializador y probar la rama de avisos para idiomas distintos del ruso.
 - B17h (opcional, decisión del autor): decidir con evidencia si se amplía la lista de términos de migración (límite 19) y si se retiran de la lista de objetos las palabras ambiguas (límite 25).
@@ -718,11 +767,11 @@ El original_text de la exención contiene la frase completa de la fuente con tod
 - B22 (opcional): campo de unidad para los plazos (laborables o naturales) en el paso procedimental, si se necesita un valor numérico.
 - B23: terminaciones de línea de data/eval. Añadir un .gitattributes que fije LF para data/eval y renormalizar esos archivos (al menos benchmark_extended.jsonl y benchmark_extended_reviewed_114_b3.jsonl), de modo que pasen también en Windows las cuatro pruebas de hash y manifiesto afectadas. Commit separado; requiere autorización.
 - B24 (opcional): comprobar /api/search y el chat en un contenedor aislado con la imagen candidata (límite 8). Requiere autorización de ejecución, y de red si el flujo la necesita.
-- B25: decidir y ejecutar la promoción de la imagen candidata a imagen de la demo (etiqueta que usa docker-compose.demo.yml), conservando el volumen unirintegracioncultural_demo_feedback (límite 30). Requiere autorización de construcción, arranque y volúmenes.
+- B25: HECHO para la construcción y validación aislada de b26b-candidate. Sigue pendiente decidir y ejecutar su promoción a imagen de la demo (etiqueta que usa docker-compose.demo.yml), conservando el volumen unirintegracioncultural_demo_feedback (límite 30); requiere autorización.
 - B26: diagnóstico HECHO (ver B26 y B27): identificó la extracción de secciones y los límites de perfil.
 - B26a: HECHO: la propuesta B26b aprobada por el autor (selección condicional por ciudadanía y vivienda).
-- B26b: HECHO (6f39faa): notas condicionales, alias cerrados y localización por plantilla. Pendiente reconstruir la imagen (B25) y ejecutar en contenedor los escenarios 7b, 8b y 8c.
-- B27: HECHO con salvedad (ver B26 y B27): la pregunta de aclaración del escenario 20 no contiene gratuidad ni repite la orden hostil; verificado en una reproducción local (límite 43).
+- B26b: HECHO (6f39faa): notas condicionales, alias cerrados y localización por plantilla. Los escenarios 7b, 8b y 8c se aprobaron en contenedor en B25-2. Pendiente la decisión del autor sobre la relación de plazos (límite 49).
+- B27: HECHO: B25-2 comprobó la pregunta de aclaración del escenario 20 en una nueva ejecución; no afirma gratuidad. La respuesta histórica de Etapa 7 sigue sin recuperarse (límite 43).
 - B28: ampliar la etapa 7 hasta 30 escenarios con consultas reales de estudiantes y esperados revisados por una persona distinta de quien escribió el sistema (límites 29 y 38).
 
 
@@ -751,9 +800,9 @@ El original_text de la exención contiene la frase completa de la fuente con tod
 ## Orden propuesto
 
 
-1. B26a y B26b: HECHOS (la propuesta B26b aprobada por el autor: selección condicional por ciudadanía y vivienda; commit 6f39faa). Pendiente la comprobación en contenedor de 7b, 8b y 8c, tras reconstruir la imagen.
+1. B26a y B26b: HECHOS (la propuesta B26b aprobada por el autor: selección condicional por ciudadanía y vivienda; commit 6f39faa). B25-2 aprobó 7b, 8b y 8c; queda la decisión del autor sobre la relación de plazos.
 2. B28: ampliar la etapa 7 con consultas reales y esperados independientes (límites 29 y 38).
-3. B25 y B24, para que la demo refleje B16 y B17; después B23, M10, B19, B20 y B18 para МВД РФ::0 y МФЦ::0.
+3. Promoción de la candidata validada en B25 y B24, para que la demo refleje B16 y B17; después B23, M10, B19, B20 y B18 para МВД РФ::0 y МФЦ::0.
 4. B17h, B17l y B17m según lo que muestren los escenarios.
 5. Evaluar (etapa 8).
 
