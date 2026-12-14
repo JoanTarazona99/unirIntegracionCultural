@@ -1,7 +1,7 @@
 # Estado del proyecto y lista de tareas
 
 
-Actualizado: 2026-12-13 (octava versión). Documento de continuidad: resume lo verificado y lo pendiente. No sustituye al código ni a los tests.
+Actualizado: 2026-12-14 (novena versión). Documento de continuidad: resume lo verificado y lo pendiente. No sustituye al código ni a los tests.
 
 
 ## Alcance de la propuesta (módulo de recomendaciones procedimentales)
@@ -17,11 +17,11 @@ Módulo que clasifica el tipo de trámite, usa el perfil del estudiante, genera 
 |---|---|---|
 | 1. Tipos de trámite prioritarios | Parcial | Categorías en feedback: visa, registration, enrollment, housing, migration, other. Falta confirmar con el tutor. |
 | 2. Estructura de recomendaciones | Hecha | Esquema con pasos, plazo, avisos, información faltante y preguntas de aclaración. Desde e0853d4 el paso admite campos opcionales con el texto original y translation_status. |
-| 3. Clasificación del trámite | Hecha | Consulta de prueba clasificada como visa. |
-| 4. Generación de pasos | Parcial | Control de admisión (20bb45d). Texto de registro corregido (abeb10f). Fuente de KubSU para registro añadida al corpus v2 (b470af9) y revisada en el mapa (c09ae2c). Admisión entre escrituras y conservación del original (e0853d4). Expansión de la consulta de recuperación para registro (612dd8a), guarda temática (f5ccbb1) y aclaración para registro no migratorio (3afa30c). Estado medido en memoria con perfil sintético: "registro migratorio estudiante extranjero" devuelve complete con 1 paso (original ruso, sin traducción automática verificada) en las rutas clásica y adaptativa; "¿Cómo hago el registro migratorio?" devuelve complete solo en la adaptativa; la consulta en francés con término migratorio se abstiene aunque KubSU ocupa la posición 1; las consultas de registro sin término de migración piden aclaración. Ver la sección B17(b), B17e y B17f. |
-| 5. Verificación de evidencias por paso | Hecha como control | Puerta fail-closed: un fragmento solo es admisible si el mapa lo marca revisado. Un fragmento la supera (KubSU), por la ruta directa con consulta en ruso y por la ruta entre escrituras (e0853d4), que desde f5ccbb1 exige además un término de migración en la consulta. |
-| 6. Integración con el perfil | Parcial | La API acepta profile y context y pide datos faltantes. Sin perfil, el servicio devuelve needs_clarification antes de recuperar; esa petición tiene prioridad sobre la pregunta de tema de B17f. Sin respuesta que varíe según perfil. |
-| 7. 20-30 escenarios de prueba | Sin demostrar | Hay 29 consultas sintéticas medidas en memoria (8 originales, 15 negativas, 6 sondas) y pruebas automáticas derivadas, pero solo cubren registro migratorio y sus negativas; no son los escenarios del plan. |
+| 3. Clasificación del trámite | Hecha | Consulta de prueba clasificada como visa. Desde 52b27c1 las frases de registro migratorio en ruso, francés y alemán se clasifican como registration. |
+| 4. Generación de pasos | Parcial | Control de admisión (20bb45d). Texto de registro corregido (abeb10f). Fuente de KubSU para registro añadida al corpus v2 (b470af9) y revisada en el mapa (c09ae2c). Admisión entre escrituras y conservación del original (e0853d4). Expansión de la consulta de recuperación (612dd8a), guarda temática (f5ccbb1), aclaración para registro no migratorio (3afa30c), frases de registro migratorio en el clasificador (52b27c1) y suficiencia entre escrituras con guarda de objetos ajenos (6433e19). Estado medido en memoria con perfil sintético y sin traductor: las 18 combinaciones de paráfrasis migratorias en español completan con 1 paso (original ruso, sin traducción automática verificada) y las consultas con término de migración en francés, inglés, alemán y ruso medidas también completan; las consultas de registro sin término de migración piden aclaración y las que mezclan un término de migración con un objeto ajeno de la lista se abstienen. Ver las secciones B17(b), B17e y B17f, y B17g a B17k. |
+| 5. Verificación de evidencias por paso | Hecha como control | Puerta fail-closed: un fragmento solo es admisible si el mapa lo marca revisado. Un fragmento la supera (KubSU), por la ruta directa con consulta en ruso y por la ruta entre escrituras (e0853d4), que desde f5ccbb1 exige un término de migración en la consulta y desde 6433e19 ninguna palabra de la lista de objetos ajenos. La puerta de suficiencia del servicio no veta los pasos admitidos por esa ruta (6433e19). |
+| 6. Integración con el perfil | Parcial | La API acepta profile y context y pide datos faltantes. Sin perfil, el servicio devuelve needs_clarification antes de recuperar; esa petición tiene prioridad sobre la pregunta de tema de B17f y sobre la abstención de B17k. Sin respuesta que varíe según perfil. |
+| 7. 20-30 escenarios de prueba | Sin demostrar | Hay unas 60 consultas sintéticas medidas en memoria (8 originales, 15 negativas, 6 sondas, 12 paráfrasis, 8 de clasificación, 5 frases sugeridas y 8 adversariales) y pruebas automáticas derivadas, pero solo cubren registro migratorio y sus negativas; no son los escenarios del plan. |
 | 8. Evaluación de calidad | Parcial | Backend de feedback probado (200, duplicado 409, persistencia). Sin evaluación con usuarios. |
 | 9. Texto de la tesis | Pendiente | |
 | 10. Revisión final y defensa | Pendiente | |
@@ -30,7 +30,7 @@ Módulo que clasifica el tipo de trámite, usa el perfil del estudiante, genera 
 ## Demo Docker (línea B)
 
 
-Verificado el 2026-12-10 en entorno local, con la imagen construida antes del commit 20bb45d. La imagen no incluye los cambios posteriores (e0853d4, 612dd8a, f5ccbb1, 3afa30c) ni el mapa curado (ver B16):
+Verificado el 2026-12-10 en entorno local, con la imagen construida antes del commit 20bb45d. La imagen no incluye los cambios posteriores (e0853d4, 612dd8a, f5ccbb1, 3afa30c, 52b27c1, 6433e19) ni el mapa curado (ver B16):
 
 
 - Imagen backend de 329 MB, sin torch ni sentence_transformers. BM25 (rank_bm25) está instalado.
@@ -222,7 +222,7 @@ B17(c), original conservado (models.py, procedural_service.py):
 - test_procedural_localization.py usa datos y traductor falsos, sin red: traducción segura, retención del original si falta traductor o se pierde el número, excepciones, mismo idioma (sin campos originales ni avisos) y avisos sin duplicar. Se actualizó una prueba antigua que esperaba abstención.
 
 
-Medición en memoria con las ocho consultas exactas (Unicode escapado tras detectar que la consola alteraba los acentos; venv311, keyword, sin red, sin traductor, perfil sintético). Las razones son evaluaciones posteriores de la respuesta devuelta: R4 = estructura incompleta, evidencia insuficiente, citas inválidas y slots ausentes; R3 = las tres primeras. Estado en e0853d4, antes de B17(b), B17e y B17f; el estado actual está en la sección siguiente:
+Medición en memoria con las ocho consultas exactas (Unicode escapado tras detectar que la consola alteraba los acentos; venv311, keyword, sin red, sin traductor, perfil sintético). Las razones son evaluaciones posteriores de la respuesta devuelta: R4 = estructura incompleta, evidencia insuficiente, citas inválidas y slots ausentes; R3 = las tres primeras. Estado en e0853d4, antes de B17(b) y siguientes; el estado actual está en las secciones siguientes:
 
 
 | Consulta | Tipo | КубГУ | Estado; pasos; traducción | Razones |
@@ -290,10 +290,11 @@ Implementado el 2026-12-12 y 2026-12-13. El autor eligió cada paso tras revisar
 - Si la consulta se clasifica como registration, no contiene término de migración y el perfil está completo, el servicio devuelve needs_clarification sin llamar al recuperador, sin pasos y sin citas. Los datos de perfil que faltan conservan prioridad y también el caso de baja confianza (<0,6) usa la pregunta de tema.
 - La pregunta declara el alcance (registro migratorio de estudiantes extranjeros en Rusia) y sugiere volver a preguntar incluyendo el término; cada frase contiene un término que satisface la guarda (prueba). Idiomas: es, en, fr, de y ru, según el idioma de respuesta; español como alternativa. Un idioma explícito soportado prevalece sobre un idioma detectado no soportado.
 - No hay estado entre peticiones: el usuario debe reformular su pregunta.
+- Defecto descubierto después (B17g): la prueba comprobaba que cada frase sugerida satisface la guarda, no que la consulta completara de extremo a extremo; con 3afa30c solo la frase en español completaba y solo en la ruta adaptativa. Corregido por B17i y B17j.
 - Pruebas: se restauraron las aserciones originales de test_service_keeps_original_when_translation_loses_critical_information (test_procedural_api.py) y test_same_language_has_no_original_fields_or_localization_warning (test_procedural_localization.py) cambiando solo la consulta; una primera consulta alemana provocó abstención y se sustituyó. La prueba de la guarda temática ahora espera aclaración y cero llamadas al recuperador. Una prueba nueva y la rusa restaurada son duplicadas en entrada y aserciones; se conservan.
 
 
-### Medición en memoria (estado actual)
+### Medición en memoria (estado tras 3afa30c)
 
 
 A = ruta clásica (keyword); B = ruta adaptativa. Venv311, perfil sintético, traductor None, canal denso comprobado vacío, top_k=5 configurado, sin red. Total: 29 consultas por 2 rutas = 58 combinaciones. Las 8 consultas originales:
@@ -311,7 +312,7 @@ A = ruta clásica (keyword); B = ruta adaptativa. Venv311, perfil sintético, tr
 | ¿Cómo compro una tarjeta SIM? | other | sin recuperación | needs_clarification | needs_clarification |
 
 
-Las 23 consultas no migratorias (15 negativas: coche, matrimonio, empresa, marca, empresa en francés, biblioteca, SIM, vehículo en alemán, curso de ruso, nacimiento, extranjero, empresa extranjera, registro de estudiante, albergue; 6 sondas con "estudiante extranjero" y "al llegar"; y las consultas 3 y 5 de la tabla) devuelven needs_clarification con 0 pasos, 0 llamadas al recuperador y ninguna cita de КубГУ, en ambas rutas (46 combinaciones). Las respuestas serializadas de las 14 combinaciones que no debían cambiar (consultas 1, 2, 4, 6, 7, 8 y la negativa "curso de ruso", en A y B) tienen el mismo hash SHA-256 antes y después de B17f. La diferencia entre rutas en la primera consulta (abstained en A, complete en B) no está diagnosticada.
+Las 23 consultas no migratorias (15 negativas: coche, matrimonio, empresa, marca, empresa en francés, biblioteca, SIM, vehículo en alemán, curso de ruso, nacimiento, extranjero, empresa extranjera, registro de estudiante, albergue; 6 sondas con "estudiante extranjero" y "al llegar"; y las consultas 3 y 5 de la tabla) devuelven needs_clarification con 0 pasos, 0 llamadas al recuperador y ninguna cita de КубГУ, en ambas rutas (46 combinaciones). Las respuestas serializadas de las 14 combinaciones que no debían cambiar (consultas 1, 2, 4, 6, 7, 8 y la negativa "curso de ruso", en A y B) tienen el mismo hash SHA-256 antes y después de B17f. La diferencia entre rutas en la primera consulta (abstained en A, complete en B) se explica en la sección siguiente.
 
 
 ### Verificación de la suite (3afa30c)
@@ -323,13 +324,70 @@ Las 23 consultas no migratorias (15 negativas: coche, matrimonio, empresa, marca
 Guarda de la ejecución: ganchos de auditoría de Python que bloquean red y procesos y permiten operaciones de archivo solo dentro de un temporal nuevo; no es aislamiento del sistema operativo. Bloqueos registrados: socket.bind en ::1 y 127.0.0.1, tres intentos de lanzar cmd.exe y cinco os.mkdir bloqueados en data (data, data\kb_versions, data\audio dos veces y data\tts_cache). Una ejecución anterior que bloqueaba también los borrados y reemplazos dentro del temporal produjo 89 fallos y no se usó para comparar.
 
 
+## B17g a B17k: suficiencia, clasificación y objetos ajenos (commits 52b27c1 y 6433e19)
+
+
+Diagnosticado el 2026-12-13 y 2026-12-14 sobre 8e4a1d1 y corregido en dos commits. Cada paso se midió en memoria antes de confirmarse; el autor aprobó el diseño.
+
+
+### B17g y B17g2: diagnóstico de solo lectura
+
+
+- Las abstenciones no se decidían en la admisión de КубГУ, que pasaba con source_trust 0,7 en todos los casos salvo dos, sino en la puerta de suficiencia global de recommend (assess_evidence_sufficiency en trust/hallucination.py y evaluate_adaptive_evidence en enhanced_rag.py). Esa puerta toma título, contenido y fuente de hasta cinco resultados: la cobertura de términos suma todos los resultados y query_relevance es la mayor cobertura de un solo resultado. Se evalúa con la consulta original, no con la expandida.
+- La puerta mide el conjunto de candidatos, no КубГУ: "migratorio" y "registro" aparecen literalmente en el contenido de los fragmentos de telefonía, banco y ГУВМ, y esas coincidencias hacían que la misma pregunta pasara o fallara según qué fragmentos cayeran en el top 5. Hipótesis H1 (dependencia de los fragmentos de ГУВМ) refutada: quitar ГУВМ МВД::0 y ::1 no cambió la suficiencia en ninguna de seis ablaciones.
+- Consecuencia: de nueve paráfrasis migratorias en español completaban 4 en la ruta A y 4 en la B (3 en ambas); КубГУ aparecía casi siempre en la posición 1 o 2, de modo que el cuello de botella no era la recuperación. La consulta en francés fallaba por relevancia 0 (cobertura léxica) y la primera consulta en A por 0,333 frente a 0,667 en B, con "hago" como término sin coincidencia.
+- Segundo defecto, de clasificación: las consultas en alemán ("Migrationsregistrierung") y en ruso ("миграционный учет") se clasificaban migration, mientras que el mapa registra КубГУ como registration; el generador las rechazaba por tipo. En classifier.py, "миграц" activa migration y las claves de registro eran регистрац, registro, registration, anmeldung, registrierung y enregistrement.
+- Efecto en B17f: las frases sugeridas por la aclaración solo completaban en español y en la ruta adaptativa; las de en, fr, de y ru se abstenían.
+- Antes de B17i, "registro migratorio coche" completaba y citaba КубГУ en la ruta B.
+
+
+### B17j: frases de registro migratorio en el clasificador (52b27c1)
+
+
+2 archivos, 109 inserciones: classifier.py y el archivo nuevo test_procedural_classifier_migration_registration.py. Se añaden como señales de registration "миграционный учет", "enregistrement migratoire", "registre migratoire" y "migrationsregistrierung". No se añade "постановка на учет" a secas, porque aplicaría a vehículos. En una lista fija de unas 60 consultas solo cambia la clasificación de las que contienen las frases nuevas.
+
+
+### B17i: suficiencia en la ruta entre escrituras (6433e19)
+
+
+En procedural_service.recommend, la abstención por evidence_assessment se omite solo cuando el tipo es registration y todos los pasos tienen relevance_basis igual a cross_script_type_match. Los pasos léxicos, la mezcla, la ausencia de pasos y otros tipos conservan el comportamiento anterior; el evaluador y sus umbrales siguen aplicándose. Alinea el servicio con B17(a), que ya excluía la relevancia léxica de la confianza del paso.
+
+
+### B17k: guarda de objetos ajenos (6433e19)
+
+
+- Medida: con B17i, siete de las ocho consultas adversariales (registro migratorio con coche, empresa, perro, matrimonio y equivalentes en en, fr y de) completaban y citaban КубГУ en ambas rutas, y las consultas 10 a 12 de B17g2 también.
+- has_unrelated_procedure_object (generator.py): tras la normalización de B17e, parte la consulta en tokens y devuelve verdadero si algún token latino coincide exactamente con la lista curada (vehículos, empresas, marca, matrimonio, nacimiento, mascotas en es, en, fr y de) o si un token empieza por una raíz rusa (машин, автомобил, компани, фирм, предприяти, брак, свадьб, рожден, собак, кошк).
+- Se aplica en dos puntos: en recommend, tras las comprobaciones de perfil y de la aclaración de B17f y antes de recuperar, una consulta de registro con término de migración y objeto ajeno se abstiene con unsupported_procedure_object, sin recuperar, sin pasos y sin citas; y en la admisión entre escrituras del generador, como defensa en profundidad.
+- 4 archivos, 298 inserciones y 2 eliminaciones en 6433e19 junto con B17i: procedural_service.py, generator.py, test_procedural_cross_script_sufficiency.py y test_procedural_unrelated_object_guard.py.
+
+
+### Mediciones antes y después (combinaciones de ruta A y B)
+
+
+| Conjunto | Antes | Tras B17i y B17j | Tras B17k |
+|---|---|---|---|
+| Paráfrasis migratorias en español (1 a 9 de B17g2) | 8 de 18 completan | 18 de 18 | 18 de 18 |
+| Negativas con término de migración (10 a 12) | 1 de 6 completa | 6 de 6 | 0 de 6 |
+| Frases sugeridas por la aclaración (es, en, fr, de, ru) | 1 de 10 | 10 de 10 | 10 de 10 |
+| Consultas de clasificación en ru, de, fr y en (ocho) | 0 de 16 | 12 de 16 | 12 de 16 |
+| Ocho adversariales | 4 de 16 completan | 14 de 16 | 0 de 16 |
+| 29 consultas de B17f | 3 de 58 combinaciones completan | 6 | hash sin cambios |
+
+
+Las consultas originales 1, 2 y 4 (es y fr) completan con 1 paso en ambas rutas desde B17i; la visa se abstiene; las demás consultas no migratorias piden aclaración. Las 15 negativas, las 6 sondas, la visa y "other" no cambian de hash con B17k. De las ocho consultas de clasificación, "регистрация иностранных студентов" recibe la aclaración (no contiene término de migración) y "как поставить на миграционный учет студента" se abstiene en las dos rutas (límite 27).
+
+
+Suite tras B17i y B17j: 302 pruebas focalizadas y 764 pasadas, 7 fallidas, 5 errores y 44 excluidas. Suite tras B17k: 409 focalizadas y 871 pasadas, 7 fallidas, 5 errores y 44 excluidas. En ambas, los 12 casos fallidos son los conocidos (4 por CRLF, 2 por retriever denso, 1 por ENABLE_EXTERNAL_SEARCH=0 y 5 por TestClient/httpx) y no hay fallos nuevos. La guarda de las ejecuciones bloqueó los mismos eventos de red, procesos y mkdir de siempre.
+
+
 ### Límites conocidos
 
 
 1. La recuperación es BM25 léxico con canal dense vacío.
 2. La salida de red del contenedor no está bloqueada; solo la entrada se limita a loopback.
-3. Un fragmento está revisado en el mapa (KubSU, c09ae2c); las otras 44 entradas siguen con reviewed=false y source_trust 0.0 como marcador. Con 612dd8a hay complete en el flujo completo con consultas en español que contienen un término de migración, con el original en ruso y sin traducción automática verificada. La consulta en francés con КубГУ en la posición 1 se abstiene por una causa no diagnosticada.
-4. query_relevance es léxica y se calcula con la consulta original. Con evidencia en otro idioma vale 0,0, medido; en la ruta entre escrituras (e0853d4) no interviene y la confianza es source_trust, de modo que la relevancia entre idiomas sigue sin medirse. Incluso en ruso, una consulta natural sobre el albergue dio 0,31 y se abstuvo: el umbral 0,5 es estricto. Las pruebas de consultas en francés y alemán pasan porque se añadieron esas preguntas al texto del fragmento de prueba; no demuestran funcionamiento entre idiomas.
+3. Un fragmento está revisado en el mapa (KubSU, c09ae2c); las otras 44 entradas siguen con reviewed=false y source_trust 0.0 como marcador. Con B17i y B17j hay complete en el flujo completo con consultas que contienen un término de migración en español, francés, inglés, alemán y ruso (medidas), con el original en ruso y sin traducción automática verificada.
+4. query_relevance es léxica y se calcula con la consulta original. Con evidencia en otro idioma vale 0,0, medido; en la ruta entre escrituras (e0853d4) no interviene en la confianza del paso y desde B17i tampoco la puerta de suficiencia del servicio puede vetar esos pasos, de modo que la relevancia entre idiomas sigue sin medirse. Incluso en ruso, una consulta natural sobre el albergue dio 0,31 y se abstuvo: el umbral 0,5 es estricto. Las pruebas de consultas en francés y alemán pasan porque se añadieron esas preguntas al texto del fragmento de prueba; no demuestran funcionamiento entre idiomas.
 5. Umbrales 0.5 (admisión por fragmento) y 0.6 (promedio en el evaluador) sin calibrar.
 6. Las URL del mapa proceden del corpus y no están verificadas externamente, salvo la de KubSU para extranjeros. La URL kubsu.ru/faq da 404; las otras entradas FAQ no tienen una página que las respalde (la página kubsu.ru/ru/node/38730 trata de albergue y becas para estudiantes en general). La portada e-mfc.ru no respalda МФЦ::0.
 7. scripts/generate_procedural_examples.py no pasa la consulta al generador y ahora se abstendrá.
@@ -344,12 +402,17 @@ Guarda de la ejecución: ganchos de auditoría de Python que bloquean red y proc
 16. Ninguna medición ha usado un traductor real: la traducción automática de la respuesta solo está probada con traductores falsos. Con traductor real, la calidad y la integridad de la traducción no están medidas.
 17. TestClient/httpx es incompatible en venv311 (Client.__init__() rechaza app): cinco pruebas de API no se pueden ejecutar en este entorno, ni en HEAD ni en el árbol actual. La serialización procedimental se comprobó invocando ASGI directamente, no con TestClient.
 18. En venv311 el retriever denso no está disponible, por lo que las pruebas de recuperación multilingüe de test_integration_phase4 devuelven cero resultados.
-19. La guarda temática es léxica y de subcadena: una consulta migratoria sin "migrat", "migraci" o "миграц" recibe aclaración en lugar de respuesta, y cualquier consulta de registro con esas subcadenas pasa (por ejemplo, las que contienen "emigración" o "inmigración" contienen "migraci"). No se midió la tasa de falsos negativos ni positivos con consultas reales.
+19. La guarda temática es léxica y de subcadena: una consulta migratoria sin "migrat", "migraci" o "миграц" recibe aclaración en lugar de respuesta, y cualquier consulta de registro con esas subcadenas pasa salvo que contenga un objeto de la lista de B17k (por ejemplo, las que contienen "emigración" o "inmigración" contienen "migraci"). No se midió la tasa de falsos negativos ni positivos con consultas reales.
 20. La guarda de la admisión entre escrituras afecta a todos los tipos de trámite, pero solo hay un fragmento revisado (registro), de modo que su efecto en otros tipos no está medido.
 21. La pregunta de aclaración habla de "Rusia", y la única fuente revisada es de KubSU (Krasnodar). Los textos en en, fr, de y ru los redactó el asistente y los aprobó el autor; no los ha revisado un hablante nativo.
-22. Las barreras de B17e (expansión y admisión entre escrituras) siguen activas aunque B17f impide ya que una consulta de registro no migratorio llegue a recuperar; son defensa en profundidad y su cobertura de servicio con dobles quedó sustituida por la de las pruebas unitarias.
+22. Las barreras de B17e (expansión y admisión entre escrituras) siguen activas, y B17f y B17k impiden que las consultas sin término de migración o con un objeto ajeno lleguen a recuperar; son defensa en profundidad y su cobertura de servicio con dobles quedó sustituida por la de las pruebas unitarias.
 23. La atribución del defecto de falsos positivos a B17(b) y a la admisión entre escrituras no se verificó contra el commit anterior; ver B17(b).
 24. La guarda de las mediciones y de la suite se apoya en ganchos de auditoría de Python y no aísla el sistema operativo.
+25. La lista de objetos ajenos de B17k es una exclusión curada: no cubre objetos desconocidos (por ejemplo, una consulta de registro migratorio con otro objeto no listado completaría) y contiene palabras ambiguas que pueden rechazar consultas legítimas, como "nacimiento" ("certificado" o "fecha de nacimiento"), "рожден" ("дата рождения"), "firma" (firma o rúbrica), "marca" y "sociedad". La abstención por unsupported_procedure_object en esos casos es fail-closed, pero su motivo no describe lo que ocurre.
+26. Tras B17i, la guarda de migración y la lista de objetos son los únicos filtros temáticos para los pasos admitidos entre escrituras: la suficiencia léxica del servicio ya no los veta. El efecto en consultas reales no se ha medido.
+27. La ruta del mismo alfabeto (consulta en ruso con fragmento en ruso) sigue dependiendo de la relevancia léxica mínima de 0,5: "как поставить на миграционный учет студента" se abstiene en las rutas A y B.
+28. El alemán se detecta a veces como inglés (por ejemplo "Migrationsregistrierung auslaendischer Student"), de modo que el idioma de respuesta y de aclaración puede ser el inglés.
+29. Las mediciones de B17g a B17k se hicieron con consultas sintéticas escritas por el autor y el asistente, sin consultas de usuarios reales.
 
 
 ## Tareas pendientes
@@ -360,16 +423,17 @@ Guarda de la ejecución: ganchos de auditoría de Python que bloquean red y proc
 
 - B08: documentar comandos y límites de la demo.
 - B10 (opcional): job de CI que solo construya la imagen.
-- B11: demostrar el camino complete con registro migratorio en el flujo completo y con consulta en español. Parcial: complete con "registro migratorio estudiante extranjero" en las rutas clásica y adaptativa y con "¿Cómo hago el registro migratorio?" solo en la adaptativa, con el original ruso y sin traducción automática verificada. Falta con la consulta en francés (B17g) y con consultas sin término de migración (reciben aclaración).
+- B11: demostrar el camino complete con registro migratorio en el flujo completo y con consulta en español. Hecho en medición sintética tras B17i y B17j: las 18 combinaciones de paráfrasis en español completan, con el original ruso y sin traducción automática verificada. Falta una evaluación con consultas reales y con traductor real (límites 16 y 29).
 - B12: decidir qué hacer con el feedback ficticio del volumen.
 - B13 (opcional): limpieza de la imagen alpine y del archivo de entorno local.
 - B14: HECHO (20bb45d). Confianza separada en source_trust y query_relevance.
 - B15: HECHO (20bb45d). Mapa curado con filtrado por tipo de trámite.
 - B16: incluir source_acquisition_orchestrator.py y backend/procedural/evidence_map.json en .dockerignore y Dockerfile.demo; reconstruir y comprobar importación. Sin esto, una imagen nueva no contendría el mapa (sistema vacío, abstención) ni reflejaría los cambios de B17. Commit separado. Requiere autorización de edición y reconstrucción.
-- B17: recuperación y relevancia multilingües. (a) HECHO (e0853d4): admisión entre escrituras. (b) HECHO (612dd8a): expansión de la consulta de recuperación para registro. (c) HECHO (e0853d4): original conservado junto a la traducción. B17e HECHO (f5ccbb1): guarda temática. B17f HECHO (3afa30c): aclaración para registro no migratorio.
+- B17: recuperación y relevancia multilingües. (a) HECHO (e0853d4): admisión entre escrituras. (b) HECHO (612dd8a): expansión de la consulta de recuperación para registro. (c) HECHO (e0853d4): original conservado junto a la traducción. B17e HECHO (f5ccbb1): guarda temática. B17f HECHO (3afa30c): aclaración para registro no migratorio. B17g y B17g2 HECHO: diagnóstico de solo lectura. B17j HECHO (52b27c1): clasificador. B17i y B17k HECHO (6433e19): suficiencia entre escrituras y guarda de objetos ajenos.
 - B17d (opcional): omitir relevance_basis cuando es None en el serializador y probar la rama de avisos para idiomas distintos del ruso.
-- B17g (propuesta, solo lectura primero): diagnosticar por qué "enregistrement migratoire etudiant etranger" se abstiene con КубГУ en la posición 1 y por qué "¿Cómo hago el registro migratorio?" se abstiene en la ruta clásica pero devuelve complete en la adaptativa; evaluar el umbral 0,5 y la puerta de suficiencia entre idiomas.
-- B17h (opcional, decisión del autor): decidir con evidencia si se amplía la lista de términos de migración (límite 19) o se acepta el coste de aclarar más consultas.
+- B17h (opcional, decisión del autor): decidir con evidencia si se amplía la lista de términos de migración (límite 19) y si se retiran de la lista de objetos las palabras ambiguas (límite 25).
+- B17l (opcional): estudiar la relevancia léxica de la ruta del mismo alfabeto con palabras interrogativas en ruso (límite 27).
+- B17m (opcional): mejorar la detección del alemán (límite 28).
 - B18: parcial. HECHO para "КубГУ (иностранные студенты)::0" (c09ae2c). Pendiente, trabajo del autor: МВД РФ::0 y МФЦ::0 siguen sin revisar; FAQ::1 no se revisa (URL 404 y contenido redundante).
 - B18a: HECHO (abeb10f). Texto ruso de МВД РФ::0 corregido.
 - B19: ejemplo procedimental y script. Actualizar data/procedural/examples/migration_registration.json y recalcular el hash de manifest.json; adaptar scripts/generate_procedural_examples.py al nuevo generador (pasar la consulta). Requiere autorización.
@@ -392,7 +456,7 @@ Guarda de la ejecución: ganchos de auditoría de Python que bloquean red y proc
 
 
 - M01: snapshots de test_multilingual_universities.py para CI.
-- M02: validar la suite completa. Hecho parcialmente con 3afa30c (686 pasadas, 7 fallidas, 5 errores, todos preexistentes); quedan las causas de entorno: CRLF (B23), retriever denso, ENABLE_EXTERNAL_SEARCH y TestClient/httpx (M10).
+- M02: validar la suite completa. Hecho parcialmente con 6433e19 (871 pasadas, 7 fallidas, 5 errores, todos preexistentes); quedan las causas de entorno: CRLF (B23), retriever denso, ENABLE_EXTERNAL_SEARCH y TestClient/httpx (M10).
 - M03: warnings de NumPy y python-multipart.
 - M04: avisos de Node 20 y migración de ubuntu-latest.
 - M07: defecto de asyncio.run en la inicialización de la base de datos.
@@ -404,10 +468,10 @@ Guarda de la ejecución: ganchos de auditoría de Python que bloquean red y proc
 ## Orden propuesto
 
 
-1. B17g: diagnóstico en solo lectura de las abstenciones restantes (francés y ruta clásica).
-2. B16: empaquetado, en commit separado.
-3. Repetir la consulta de registro migratorio en el flujo completo con más consultas hasta obtener complete con citas válidas (B11).
-4. B23, M10, B19, B20, B18 para МВД РФ::0 y МФЦ::0, y los 20-30 escenarios de la etapa 7, incluidos los que deben abstenerse o pedir aclaración.
+1. B16: empaquetado, en commit separado, para que la demo refleje B17 y el mapa curado.
+2. Los 20-30 escenarios de la etapa 7, incluidos los que deben abstenerse o pedir aclaración, con consultas reales si se consiguen (límite 29).
+3. B23, M10, B19, B20, B18 para МВД РФ::0 y МФЦ::0.
+4. B17h, B17l y B17m según lo que muestren los escenarios.
 5. Evaluar (etapa 8).
 
 
@@ -421,7 +485,8 @@ Guarda de la ejecución: ganchos de auditoría de Python que bloquean red y proc
 - No inferir el estado de Git: pedir git status actualizado.
 - Ningún fragmento se marca reviewed=true sin revisión humana del autor.
 - Al pegar instrucciones al asistente de código, las URL pueden convertirse en enlaces Markdown dentro del texto; comprobar con grep '](http' en los archivos editados.
-- El asistente de código no hace stage ni commit sin autorización explícita; el commit lo hace el autor desde su terminal.
+- El asistente de código no hace stage ni commit sin autorización explícita; el commit lo hace el autor desde su terminal, salvo la actualización de este documento, que puede hacerse con el conector de GitHub tras confirmación.
 - Cuando un cambio de comportamiento rompe una prueba existente, cambiar su entrada y conservar las aserciones; cambiar aserciones solo con justificación explícita y comprobando qué cobertura se pierde.
 - La guarda de las ejecuciones permite crear, escribir, borrar y reemplazar archivos solo dentro de un temporal nuevo; bloquear borrados dentro de ese temporal rompe pytest y invalida la comparación. El asistente no borra sus propios temporales.
+- Las pruebas de una corrección deben comprobar el resultado de extremo a extremo y no solo un predicado intermedio (lección de B17f), y toda alternativa que relaje una puerta de admisión se mide con un conjunto adversarial antes de confirmarse (lección de B17i).
 - Actualizar este documento al cerrar cada tarea o grupo de tareas, con confirmación previa.
