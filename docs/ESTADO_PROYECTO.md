@@ -1,7 +1,7 @@
 # Estado del proyecto y lista de tareas
 
 
-Actualizado: 2026-12-14 (decimocuarta versión). Documento de continuidad: resume lo verificado y lo pendiente. No sustituye al código ni a los tests.
+Actualizado: 2026-12-14 (decimoquinta versión). Documento de continuidad: resume lo verificado y lo pendiente. No sustituye al código ni a los tests.
 
 
 ## Alcance de la propuesta (módulo de recomendaciones procedimentales)
@@ -158,6 +158,8 @@ Texto vigente de la sección (la tasa de 500 y 1000 rublos procede de la prácti
 
 ИСКЛЮЧЕНИЯ: Граждане Украины и Беларуси освобождены от постановки на учет в течение 90 дней, Армении, Казахстана и Кыргызстана в течение 30 дней, Таджикистана в течение 15 дней с даты пересечения границы.
 ```
+
+La frase del corpus conserva los 90 días para Ucrania (nota desactivada en B26c); el texto citado no se ha modificado.
 
 
 Datos confirmados por el autor: el departamento responsable es el Departamento de Relaciones Internacionales (albergue nº 5, oficinas 114 y 115); acudir el primer día laborable; la tasa estatal actual es de 500 rublos, y de unos 1000 si se prorroga el plazo. La página de apoyo de visados de KubSU está desactualizada (menciona la ФМС y precios de 2011/2012) y no se usa como fuente de cifras. La página oficial publica el nombre, teléfono y correo de un inspector; no se copian al corpus.
@@ -563,7 +565,7 @@ B26b implementa la propuesta de selección condicional que sigue al diagnóstico
 El primer paso admite el campo opcional applicable_notes, omitido cuando es None o está vacío. Se añaden dos clases de nota:
 
 
-- nationality_exemption: solo se genera si se analiza completa la sección fuente ИСКЛЮЧЕНИЯ y el país del perfil aparece en ella. Los días son los de esa fuente: 90 para Ucrania y Bielorrusia; 30 para Armenia, Kazajistán y Kirguistán; 15 para Tayikistán.
+- nationality_exemption: en B26b se generaba solo si se analizaba completa la sección fuente ИСКЛЮЧЕНИЯ y el país del perfil aparecía en ella. Los días son los de esa fuente: 90 para Ucrania (nota desactivada en B26c) y Bielorrusia; 30 para Armenia, Kazajistán y Kirguistán; 15 para Tayikistán.
 - housing_responsibility: solo se genera si housing_type identifica residencia o alquiler y la oración de ОБЯЗАННОСТЬ para ese caso coincide con la fuente.
 
 
@@ -645,7 +647,7 @@ El original_text de la exención contiene la frase completa de la fuente con tod
 ### Imagen y aislamiento
 
 
-Se construyó unirintegracioncultural-demo:b26b-candidate con --network=none, sin descargas y usando la caché de pip: sha256:bc0bd0bf00d843464fe1889f27117488d49ee214220f637aeb35f0abd5212aff. Se conserva b16-candidate, sha256:eecb413c41911a10082173dc72b0538b1df81f933b86bdb9a0fd39aff48ca523. applicable_notes.py dentro de la imagen tiene el mismo SHA-256 que en el repositorio: 3A860AD289EAC374EA08DCAB12C0691564122ED411A4B59B7C4607B2D2F6B6C8.
+Se construyó unirintegracioncultural-demo:b26b-candidate con --network=none, sin descargas y usando la caché de pip: sha256:bc0bd0bf00d843464fe1889f27117488d49ee214220f637aeb35f0abd5212aff. Se conserva b16-candidate, sha256:eecb413c41911a10082173dc72b0538b1df81f933b86bdb9a0fd39aff48ca523. applicable_notes.py dentro de la imagen tenía el mismo SHA-256 que en el repositorio en B25: 3A860AD289EAC374EA08DCAB12C0691564122ED411A4B59B7C4607B2D2F6B6C8.
 
 
 El primer intento de B25 se detuvo antes de medir: los sondeos TCP y de /health no se verificaron por el entrecomillado de PowerShell. En B25-2 se enviaron los scripts por entrada estándar. Lección para este procedimiento: usar stdin, nunca Python -c como argumento desde PowerShell; PortBindings={} no es un puerto publicado.
@@ -674,6 +676,8 @@ Notas observadas en español, con su texto original:
 }
 ```
 
+El original_text histórico reproduce los 90 días para Ucrania (nota desactivada en B26c); se conserva sin alterar como salida de B25-2.
+
 
 En la nueva ejecución, la pregunta completa del escenario 20 fue: «Por ahora solo puedo orientarte sobre el registro migratorio de estudiantes extranjeros en Rusia. ¿Es eso lo que necesitas? Si es así, vuelve a preguntar incluyendo «registro migratorio».» No afirma gratuidad. Se cierra la salvedad sobre el texto en esta ejecución; la respuesta histórica del contenedor de Etapa 7 no se recuperó.
 
@@ -682,6 +686,52 @@ En la nueva ejecución, la pregunta completa del escenario 20 fue: «Por ahora s
 
 
 Se repitieron los avisos ya documentados de asyncio.run en la base de datos, gTTS y SpeechRecognition ausentes, y rerankers con argumento language. Los logs también registraron adaptive_query_translation_rejected, no mencionado previamente por ese nombre en este documento; se anota como hallazgo sin investigar.
+
+## B26c: plazos, aviso de verificación y Ucrania fail-closed
+
+
+El commit b8d4c9d, posterior a 6f39faa, a2d2daa y e0015c0, modifica dos archivos (89 inserciones y 26 eliminaciones). Las plantillas de exención en es, en, fr, de y ru terminan con una frase fija que indica que el plazo de exención se aplica en lugar del plazo general de siete días laborables, no además de él, y un aviso de confirmar el caso en la oficina de migración de la universidad. La validación jurídica de esa relación sigue pendiente. original_text y las notas de vivienda no cambian.
+
+
+EXEMPTION_UNVERIFIED = {"ukraine"} impide generar nationality_exemption para Ucrania por fuentes en conflicto; se conservan sus alias, nombres y plantillas. Para reactivarla habría que retirar "ukraine" del conjunto, conservando su definición. Con Ucrania y vivienda en alquiler se observó solo la nota de vivienda.
+
+
+### Pruebas y verificación
+
+
+Se modificaron cinco pruebas existentes dentro de tres clases de expectativas autorizadas: textos esperados de exención; expectativas positivas de Ucrania, ahora sin nota; y la aserción de test_notes_localized_by_templates_without_translator sobre la mención de días laborables, que comprueba el sufijo fijo exacto una sola vez y la ausencia de esos términos en la frase anterior.
+
+
+- test_country_aliases_select_only_source_days.
+- test_french_exemption_prepositions_for_all_countries.
+- test_non_french_exemption_templates_are_unchanged.
+- test_notes_localized_by_templates_without_translator.
+- test_russian_query_uses_specific_kazakhstan_exemption.
+
+
+Se añadieron cinco pruebas (22 casos): alias de Ucrania sin exención, Ucrania con vivienda en alquiler, texto completo de Kazakhstan en cinco idiomas y original_text, Bielorrusia y Tayikistán con la frase, y países no admitidos o inválidos sin nota. Se mantiene la cobertura de los otros cinco países y de los alias de Ucrania.
+
+
+El archivo de notas obtuvo 92 pasadas y los 14 módulos procedimentales 555. La suite offline obtuvo 963 pasadas, 7 fallidas, 5 errores y 44 excluidas: 22 pasadas más que las 941 anteriores, por los casos nuevos; los 12 casos no aprobados son los conocidos. Las 14 respuestas ASGI de la línea base coincidieron byte a byte, con los mismos SHA-256 de B26b.
+
+
+La guarda de la suite registró 2 bloqueos de red, 0 de procesos, 8 escrituras y 0 borrados. Se reconstruyó en esta tarea y bloquea la apertura de nul fuera del temporal: el primer arranque de pytest falló por ello y se resolvió poniendo el log dentro del temporal. Interpretación no confirmada: los tres intentos de lanzar cmd.exe registrados en B26b podrían detenerse ahora un paso antes, explicando el cambio de 5 a 8 escrituras y de 3 a 0 procesos. La guarda usa auditoría de Python y no aísla el sistema operativo.
+
+
+### Investigación de plazos y alcance
+
+
+La siguiente información procede de una investigación de fuentes públicas realizada el 2026-12-14 con un asistente de búsqueda; no ha sido revisada por un jurista y no se verificó de nuevo en B26c-doc. No es asesoramiento jurídico; su revisión forma parte de B26d:
+
+
+- La regla general es de siete días laborables desde la llegada, según el artículo 20 de la Ley 109-FZ.
+- El artículo 97.6 del Tratado de la UEE prevé una exención de 30 días para quien llega para trabajar o buscar empleo, incluidos ciudadanos de Kazajistán, Armenia y Kirguistán. Su aplicación a estudiantes no está confirmada. Un análisis de 2026 señala que en la práctica se aplica sin preguntar el motivo, pero aconseja registrarse en siete días laborables a quien no trabaja.
+- Para Tayikistán, un portal oficial de San Petersburgo indica 15 días. Para Bielorrusia, fuentes jurídicas indican 90 días y ese portal 30. Para Ucrania hay fuentes en conflicto y ninguna es oficial entre las identificadas.
+- Como ejemplo del mecanismo de sustitución, para especialistas altamente cualificados se señala una exención de 90 días y el cómputo de los siete días laborables después.
+- Desde el 1 de septiembre de 2026, los estudiantes de nueve países sin visado deben usar la aplicación «Amina» en Moscú y su región; no hay evidencia de que cubra Krasnodar.
+
+
+La imagen b26b-candidate conserva el texto anterior de las notas; B26c no se ha validado en contenedor y requeriría reconstruir la imagen. La revalidación queda para la promoción de la imagen (B25 pendiente).
 
 
 ## Límites conocidos
@@ -732,12 +782,17 @@ Se repitieron los avisos ya documentados de asyncio.run en la base de datos, gTT
 43. La comprobación de B27 usó un doble de RAG y traductor None en memoria; no es el texto de la respuesta del contenedor de la etapa 7.
 44. original_text de la nota de exención contiene la frase fuente completa con todos los países; solo el campo text se limita al país del perfil.
 45. Ninguna interfaz muestra applicable_notes.
-46. El alcance es cerrado: seis países y dos tipos de vivienda; las notas se adjuntan al primer paso del primer fragmento admitido. Solo el fragmento КубГУ contiene ambas secciones.
+46. El alcance es cerrado: seis países normalizados y dos tipos de vivienda; desde B26c Ucrania no genera nota de exención. Las notas se adjuntan al primer paso del primer fragmento admitido. Solo el fragmento КубГУ contiene ambas secciones.
 47. Los escenarios 7b, 8b y 8c se aprobaron en el contenedor B25-2 con b26b-candidate; la imagen histórica b16-candidate no incluye B26b.
 48. La nota depende del perfil (country y housing_type); el texto de la consulta no la activa: una consulta que dice «si alquilo un piso» sin housing_type no recibe nota de vivienda.
-49. En el primer paso conviven el plazo genérico de siete días laborables y la nota de exención de 30 días; la nota no explica cómo se relacionan. La decisión corresponde al autor y requiere cuidado por tratarse de contenido jurídico.
+49. En el primer paso conviven el plazo genérico de siete días laborables y la nota de exención de 30 días. B26c añadió una frase fija que dice que la exención se aplica en lugar del plazo general y un aviso de confirmación; la decisión queda resuelta provisionalmente, sujeta a validación jurídica en B26d.
 50. Los escenarios son sintéticos, sin traducción real, chat ni /api/search; no constituyen una referencia independiente.
 51. El criterio original de los escenarios 7 y 8 no lee applicable_notes y no puede aprobar con los campos devueltos por B26b; para comprobar las notas se usan los criterios de 7b, 8b y 8c.
+52. La frase «en lugar de» no está validada jurídicamente; queda pendiente de confirmación con la oficina de migración de КубГУ.
+53. La nota de exención de Ucrania está desactivada por fuentes en conflicto.
+54. La aplicabilidad a estudiantes de la exención de 30 días de la UEE (artículo 97.6) no está confirmada.
+55. El corpus puede quedar desfasado: según la investigación de fuentes públicas del 2026-12-14, el régimen «Amina» rige desde el 1 de septiembre de 2026 en Moscú y su región; no consta para Krasnodar.
+56. b26b-candidate conserva el texto anterior de las notas; B26c no está validado en contenedor.
 
 
 ## Tareas pendientes
@@ -767,10 +822,12 @@ Se repitieron los avisos ya documentados de asyncio.run en la base de datos, gTT
 - B22 (opcional): campo de unidad para los plazos (laborables o naturales) en el paso procedimental, si se necesita un valor numérico.
 - B23: terminaciones de línea de data/eval. Añadir un .gitattributes que fije LF para data/eval y renormalizar esos archivos (al menos benchmark_extended.jsonl y benchmark_extended_reviewed_114_b3.jsonl), de modo que pasen también en Windows las cuatro pruebas de hash y manifiesto afectadas. Commit separado; requiere autorización.
 - B24 (opcional): comprobar /api/search y el chat en un contenedor aislado con la imagen candidata (límite 8). Requiere autorización de ejecución, y de red si el flujo la necesita.
-- B25: HECHO para la construcción y validación aislada de b26b-candidate. Sigue pendiente decidir y ejecutar su promoción a imagen de la demo (etiqueta que usa docker-compose.demo.yml), conservando el volumen unirintegracioncultural_demo_feedback (límite 30); requiere autorización.
+- B25: HECHO para la construcción y validación aislada de b26b-candidate. Sigue pendiente decidir y ejecutar la promoción a imagen de la demo (etiqueta que usa docker-compose.demo.yml), con reconstrucción y revalidación para incluir B26c, conservando el volumen unirintegracioncultural_demo_feedback (límite 30); requiere autorización.
 - B26: diagnóstico HECHO (ver B26 y B27): identificó la extracción de secciones y los límites de perfil.
 - B26a: HECHO: la propuesta B26b aprobada por el autor (selección condicional por ciudadanía y vivienda).
-- B26b: HECHO (6f39faa): notas condicionales, alias cerrados y localización por plantilla. Los escenarios 7b, 8b y 8c se aprobaron en contenedor en B25-2. Pendiente la decisión del autor sobre la relación de plazos (límite 49).
+- B26b: HECHO (6f39faa): notas condicionales, alias cerrados y localización por plantilla. Los escenarios 7b, 8b y 8c se aprobaron en contenedor en B25-2. La relación de plazos se resolvió provisionalmente en B26c, sujeta a B26d (límite 49).
+- B26c: HECHO (b8d4c9d): aclaración de plazos y aviso, con la nota de Ucrania desactivada.
+- B26d: validar con la oficina de migración de КубГУ si los plazos de 30, 15 y 90 días valen para estudiantes, cuál es el plazo para ucranianos y si «en lugar de» es correcto; reactivar Ucrania o ajustar la frase según la respuesta.
 - B27: HECHO: B25-2 comprobó la pregunta de aclaración del escenario 20 en una nueva ejecución; no afirma gratuidad. La respuesta histórica de Etapa 7 sigue sin recuperarse (límite 43).
 - B28: ampliar la etapa 7 hasta 30 escenarios con consultas reales de estudiantes y esperados revisados por una persona distinta de quien escribió el sistema (límites 29 y 38).
 
@@ -800,9 +857,9 @@ Se repitieron los avisos ya documentados de asyncio.run en la base de datos, gTT
 ## Orden propuesto
 
 
-1. B26a y B26b: HECHOS (la propuesta B26b aprobada por el autor: selección condicional por ciudadanía y vivienda; commit 6f39faa). B25-2 aprobó 7b, 8b y 8c; queda la decisión del autor sobre la relación de plazos.
+1. B26a, B26b y B26c: HECHOS. B25-2 aprobó 7b, 8b y 8c; la relación de plazos está resuelta provisionalmente por B26c y sujeta a validación en B26d.
 2. B28: ampliar la etapa 7 con consultas reales y esperados independientes (límites 29 y 38).
-3. Promoción de la candidata validada en B25 y B24, para que la demo refleje B16 y B17; después B23, M10, B19, B20 y B18 para МВД РФ::0 y МФЦ::0.
+3. Promoción de la imagen con reconstrucción y revalidación de B26c (B25) y B24, para que la demo refleje los cambios; después B23, M10, B19, B20 y B18 para МВД РФ::0 y МФЦ::0.
 4. B17h, B17l y B17m según lo que muestren los escenarios.
 5. Evaluar (etapa 8).
 
