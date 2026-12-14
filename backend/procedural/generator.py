@@ -27,6 +27,21 @@ EVIDENCE_MAP_PATH = Path(__file__).with_name("evidence_map.json")
 logger = get_logger(__name__)
 
 _MIGRATION_TERMS = ("migrat", "migraci", "миграц")
+_UNRELATED_LATIN_OBJECTS = frozenset(
+    (
+        "coche", "coches", "auto", "autos", "automovil", "vehiculo", "carro", "moto",
+        "empresa", "negocio", "sociedad", "marca", "matrimonio", "boda", "nacimiento",
+        "perro", "gato", "mascota", "car", "cars", "vehicle", "company", "business",
+        "trademark", "marriage", "wedding", "birth", "dog", "cat", "pet", "voiture",
+        "vehicule", "entreprise", "societe", "marque", "mariage", "naissance", "chien",
+        "chat", "fahrzeug", "firma", "unternehmen", "marke", "ehe", "hochzeit",
+        "geburt", "hund", "katze",
+    )
+)
+_UNRELATED_RUSSIAN_ROOTS = (
+    "машин", "автомобил", "компани", "фирм", "предприяти", "брак", "свадьб",
+    "рожден", "собак", "кошк",
+)
 
 
 def _normalize_topic_text(text: str) -> str:
@@ -39,6 +54,15 @@ def _normalize_topic_text(text: str) -> str:
 def is_migration_registration_query(query: str) -> bool:
     normalized = _normalize_topic_text(query)
     return any(_normalize_topic_text(term) in normalized for term in _MIGRATION_TERMS)
+
+
+def has_unrelated_procedure_object(query: str) -> bool:
+    """Apply a curated exclusion list; unknown objects are not covered."""
+    tokens = re.findall(r"[^\W_]+", _normalize_topic_text(query))
+    return any(
+        token in _UNRELATED_LATIN_OBJECTS or token.startswith(_UNRELATED_RUSSIAN_ROOTS)
+        for token in tokens
+    )
 
 
 def _dominant_script(text: str) -> Optional[str]:
@@ -321,6 +345,7 @@ class ProcedureGenerator:
             _, documents, deadline, entity = self._extract_chunk(chunk)
             relevant = (
                 is_migration_registration_query(query)
+                and not has_unrelated_procedure_object(query)
                 and ProcedureClassifier().classify(query).procedure_type == procedure_type
                 and bool(documents and deadline and entity)
             )

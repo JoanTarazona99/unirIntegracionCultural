@@ -25,7 +25,7 @@ from app.config.logging_config import get_logger
 from app.domain.exceptions import AppError
 from atomic_json import atomic_write_json
 from procedural import ProcedureClassifier, ProcedureEvaluator, ProcedureGenerator
-from procedural.generator import is_migration_registration_query
+from procedural.generator import has_unrelated_procedure_object, is_migration_registration_query
 from procedural.language import ProcedureLanguageRouter
 
 logger = get_logger(__name__)
@@ -388,6 +388,21 @@ class ProceduralService:
                 clarification_questions=questions,
             )
 
+        if (
+            initial_classification.procedure_type == "registration"
+            and is_migration_registration_query(request.query)
+            and has_unrelated_procedure_object(request.query)
+        ):
+            return self._abstention_response(
+                initial_classification,
+                profile,
+                "not_run",
+                correlation_id,
+                response_language=response_language,
+                evidence_language=evidence_language,
+                reasons=["unsupported_procedure_object"],
+            )
+
         retrieval_query, retrieval_language = _retrieval_query_and_language(
             request.query, initial_classification
         )
@@ -449,7 +464,15 @@ class ProceduralService:
             return recommendation
 
         assessment = dict(evidence.get("evidence_assessment") or {})
-        if not assessment.get("sufficient", False):
+        cross_script_registration = (
+            classification.procedure_type == "registration"
+            and bool(recommendation.steps)
+            and all(
+                step.relevance_basis == "cross_script_type_match"
+                for step in recommendation.steps
+            )
+        )
+        if not assessment.get("sufficient", False) and not cross_script_registration:
             reasons = list(assessment.get("reasons") or ["insufficient_evidence"])
             return self._abstention_response(
                 classification,
