@@ -12,6 +12,7 @@
 !backend/kb_refresh.py
 !backend/kb_scheduler.py
 !backend/atomic_json.py
+!backend/source_acquisition_orchestrator.py
 !backend/app/
 !backend/app/__init__.py
 !backend/app/api/
@@ -59,6 +60,7 @@
 !backend/procedural/classifier.py
 !backend/procedural/evaluator.py
 !backend/procedural/generator.py
+!backend/procedural/evidence_map.json
 !backend/procedural/language.py
 !backend/retrieval/
 !backend/retrieval/__init__.py
