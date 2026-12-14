@@ -34,6 +34,10 @@ COUNTRIES = {
     },
 }
 
+# Fuentes en conflicto sobre el plazo para ciudadanos de Ucrania (2026-12-14);
+# reactivar tras confirmar con КубГУ o con el MVD.
+EXEMPTION_UNVERIFIED = {"ukraine"}
+
 # Housing aliases must be unequivocal and map in only one direction in their language.
 HOUSING = {
     "dorm": (
@@ -47,11 +51,11 @@ HOUSING = {
 }
 
 EXEMPTION_TEMPLATES = {
-    "es": "Según la fuente oficial citada, los ciudadanos de {country} están exentos del registro migratorio durante {days} días desde el cruce de la frontera.",
-    "en": "According to the cited official source, citizens of {country} are exempt from migration registration for {days} days from the date they cross the border.",
-    "fr": "Selon la source officielle citée, les ressortissants {country} sont dispensés de l'enregistrement migratoire pendant {days} jours à compter du franchissement de la frontière.",
-    "de": "Laut der genannten offiziellen Quelle sind Staatsangehörige von {country} ab dem Grenzübertritt {days} Tage von der Migrationsregistrierung befreit.",
-    "ru": "Граждане {country} освобождены от постановки на учет в течение {days} дней с даты пересечения границы.",
+    "es": "Según la fuente oficial citada, los ciudadanos de {country} están exentos del registro migratorio durante {days} días desde el cruce de la frontera. Este plazo se aplica en lugar del plazo general de siete días laborables, no además de él. Confirma tu caso en la oficina de migración de tu universidad.",
+    "en": "According to the cited official source, citizens of {country} are exempt from migration registration for {days} days from the date they cross the border. This period applies instead of the general seven-working-day deadline, not in addition to it. Please confirm your case with your university's migration office.",
+    "fr": "Selon la source officielle citée, les ressortissants {country} sont dispensés de l'enregistrement migratoire pendant {days} jours à compter du franchissement de la frontière. Ce délai s'applique à la place du délai général de sept jours ouvrables, et non en plus de celui-ci. Confirme ta situation auprès du service des migrations de ton université.",
+    "de": "Laut der genannten offiziellen Quelle sind Staatsangehörige von {country} ab dem Grenzübertritt {days} Tage von der Migrationsregistrierung befreit. Diese Frist gilt anstelle der allgemeinen Frist von sieben Arbeitstagen, nicht zusätzlich dazu. Bitte kläre deinen Fall mit dem Migrationsbüro deiner Universität.",
+    "ru": "Граждане {country} освобождены от постановки на учет в течение {days} дней с даты пересечения границы. Этот срок действует вместо общего срока в семь рабочих дней, а не дополнительно к нему. Уточните свой случай в миграционном отделе вашего университета.",
 }
 
 FRENCH_EXEMPTION_COUNTRIES = {
@@ -157,7 +161,7 @@ def select_applicable_notes(sections: Dict[str, str], profile: Dict) -> List[App
     })
     exceptions = sections.get("exceptions", "")
     days = _exemptions(exceptions).get(country)
-    if country and days is not None:
+    if country and country not in EXEMPTION_UNVERIFIED and days is not None:
         notes.append(ApplicableNote(
             kind="nationality_exemption", text=exceptions, language="ru",
             original_text=exceptions, country=country, days=days,

@@ -71,9 +71,12 @@ def sections(chunk):
 ])
 def test_country_aliases_select_only_source_days(chunk, country, days):
     notes = select_applicable_notes(sections(chunk), {"country": country})
-    assert len(notes) == 1
-    assert notes[0].days == days
-    assert notes[0].original_text == sections(chunk)["exceptions"]
+    if country in ("Ukraine", "Ucrania"):
+        assert notes == []
+    else:
+        assert len(notes) == 1
+        assert notes[0].days == days
+        assert notes[0].original_text == sections(chunk)["exceptions"]
 
 
 @pytest.mark.parametrize("country", [
@@ -148,29 +151,37 @@ def test_missing_housing_sentence_abstains_from_note(chunk):
     assert select_applicable_notes(source, {"housing_type": "rented"}) == []
 
 
+CLARIFICATIONS = {
+    "es": "Este plazo se aplica en lugar del plazo general de siete días laborables, no además de él. Confirma tu caso en la oficina de migración de tu universidad.",
+    "en": "This period applies instead of the general seven-working-day deadline, not in addition to it. Please confirm your case with your university's migration office.",
+    "fr": "Ce délai s'applique à la place du délai général de sept jours ouvrables, et non en plus de celui-ci. Confirme ta situation auprès du service des migrations de ton université.",
+    "de": "Diese Frist gilt anstelle der allgemeinen Frist von sieben Arbeitstagen, nicht zusätzlich dazu. Bitte kläre deinen Fall mit dem Migrationsbüro deiner Universität.",
+    "ru": "Этот срок действует вместо общего срока в семь рабочих дней, а не дополнительно к нему. Уточните свой случай в миграционном отделе вашего университета.",
+}
+
 EXPECTED = {
     "es": (
-        "Según la fuente oficial citada, los ciudadanos de Kazajistán están exentos del registro migratorio durante 30 días desde el cruce de la frontera.",
+        "Según la fuente oficial citada, los ciudadanos de Kazajistán están exentos del registro migratorio durante 30 días desde el cruce de la frontera. " + CLARIFICATIONS["es"],
         "Si vives en la residencia de КубГУ, el registro lo realiza la universidad.",
         "Si vives en una vivienda alquilada, el registro lo realiza la persona que te proporciona la vivienda.",
     ),
     "en": (
-        "According to the cited official source, citizens of Kazakhstan are exempt from migration registration for 30 days from the date they cross the border.",
+        "According to the cited official source, citizens of Kazakhstan are exempt from migration registration for 30 days from the date they cross the border. " + CLARIFICATIONS["en"],
         "If you live in the КубГУ dormitory, the university carries out the registration.",
         "If you live in rented housing, the registration is carried out by the person who provides the housing.",
     ),
     "fr": (
-        "Selon la source officielle citée, les ressortissants du Kazakhstan sont dispensés de l'enregistrement migratoire pendant 30 jours à compter du franchissement de la frontière.",
+        "Selon la source officielle citée, les ressortissants du Kazakhstan sont dispensés de l'enregistrement migratoire pendant 30 jours à compter du franchissement de la frontière. " + CLARIFICATIONS["fr"],
         "Si tu vis dans la résidence du КубГУ, c'est l'université qui effectue l'enregistrement.",
         "Si tu vis dans un logement loué, l'enregistrement est effectué par la personne qui fournit le logement.",
     ),
     "de": (
-        "Laut der genannten offiziellen Quelle sind Staatsangehörige von Kasachstan ab dem Grenzübertritt 30 Tage von der Migrationsregistrierung befreit.",
+        "Laut der genannten offiziellen Quelle sind Staatsangehörige von Kasachstan ab dem Grenzübertritt 30 Tage von der Migrationsregistrierung befreit. " + CLARIFICATIONS["de"],
         "Wenn du im Wohnheim der КубГУ wohnst, übernimmt die Universität die Registrierung.",
         "Wenn du in einer Mietwohnung wohnst, übernimmt die Person die Registrierung, die dir die Unterkunft zur Verfügung stellt.",
     ),
     "ru": (
-        "Граждане Казахстана освобождены от постановки на учет в течение 30 дней с даты пересечения границы.",
+        "Граждане Казахстана освобождены от постановки на учет в течение 30 дней с даты пересечения границы. " + CLARIFICATIONS["ru"],
         "Проживающих в общежитии КубГУ ставит на учет университет.",
         "Проживающих в съемном жилье ставит на учет лицо, предоставившее жилье.",
     ),
@@ -190,33 +201,37 @@ def test_french_exemption_prepositions_for_all_countries(chunk, country, french_
         {**PROFILE, "country": country},
         language="fr",
     )
-    assert result.steps[0].applicable_notes[0].text == (
-        "Selon la source officielle citée, les ressortissants "
-        f"{french_name} sont dispensés de l'enregistrement migratoire pendant "
-        f"{days} jours à compter du franchissement de la frontière."
-    )
+    if country == "Ukraine":
+        assert not result.steps[0].applicable_notes
+    else:
+        assert result.steps[0].applicable_notes[0].text == (
+            "Selon la source officielle citée, les ressortissants "
+            f"{french_name} sont dispensés de l'enregistrement migratoire pendant "
+            f"{days} jours à compter du franchissement de la frontière. "
+            + CLARIFICATIONS["fr"]
+        )
 
 
 @pytest.mark.parametrize(("language", "expected"), [
     (
         "es",
         "Según la fuente oficial citada, los ciudadanos de Kazajistán están exentos "
-        "del registro migratorio durante 30 días desde el cruce de la frontera.",
+        "del registro migratorio durante 30 días desde el cruce de la frontera. " + CLARIFICATIONS["es"],
     ),
     (
         "en",
         "According to the cited official source, citizens of Kazakhstan are exempt "
-        "from migration registration for 30 days from the date they cross the border.",
+        "from migration registration for 30 days from the date they cross the border. " + CLARIFICATIONS["en"],
     ),
     (
         "de",
         "Laut der genannten offiziellen Quelle sind Staatsangehörige von Kasachstan "
-        "ab dem Grenzübertritt 30 Tage von der Migrationsregistrierung befreit.",
+        "ab dem Grenzübertritt 30 Tage von der Migrationsregistrierung befreit. " + CLARIFICATIONS["de"],
     ),
     (
         "ru",
         "Граждане Казахстана освобождены от постановки на учет в течение 30 дней "
-        "с даты пересечения границы.",
+        "с даты пересечения границы. " + CLARIFICATIONS["ru"],
     ),
 ])
 def test_non_french_exemption_templates_are_unchanged(chunk, language, expected):
@@ -239,8 +254,12 @@ def test_notes_localized_by_templates_without_translator(chunk, language, housin
     assert notes[0].original_text == sections(chunk)["exceptions"]
     assert notes[1].original_text in sections(chunk)["obligation"]
     assert notes[0].days == 30
-    assert not any(word in notes[0].text.lower() for word in (
-        "laborables", "working days", "business days", "ouvrables", "werktage", "рабоч",
+    clarification = CLARIFICATIONS[expected_language]
+    assert notes[0].text.endswith(clarification)
+    assert notes[0].text.count(clarification) == 1
+    source_sentence = notes[0].text[:-len(clarification)]
+    assert not any(word in source_sentence.lower() for word in (
+        "laborables", "working", "business days", "ouvrables", "arbeitstag", "werktage", "рабоч",
     ))
 
 
@@ -290,11 +309,51 @@ def test_russian_query_uses_specific_kazakhstan_exemption(chunk):
     assert result.status == "complete"
     assert result.steps[0].applicable_notes[0].text == (
         "Граждане Казахстана освобождены от постановки на учет "
-        "в течение 30 дней с даты пересечения границы."
+        "в течение 30 дней с даты пересечения границы. " + CLARIFICATIONS["ru"]
     )
     assert "Украины" not in result.steps[0].applicable_notes[0].text
     assert "Беларуси" not in result.steps[0].applicable_notes[0].text
     assert "Таджикистана" not in result.steps[0].applicable_notes[0].text
+
+
+@pytest.mark.parametrize("country", [
+    "Ukraine", "Ucrania", "Ucrânia", "Ukraina", "Украина", "Украины",
+])
+@pytest.mark.parametrize("padding", ["{}", " \t{}\n "])
+def test_unverified_ukraine_aliases_never_select_exemption(chunk, country, padding):
+    assert select_applicable_notes(
+        sections(chunk), {"country": padding.format(country)}
+    ) == []
+
+
+def test_unverified_ukraine_keeps_rented_housing_note(chunk):
+    notes = recommend(
+        chunk, {**PROFILE, "country": "Ukraine", "housing_type": "rented"}
+    ).steps[0].applicable_notes
+    assert [note.kind for note in notes] == ["housing_responsibility"]
+    assert notes[0].text == EXPECTED["es"][2]
+
+
+@pytest.mark.parametrize("language", ["es", "en", "fr", "de", "ru"])
+def test_kazakhstan_exemption_full_text_and_original(chunk, language):
+    note = recommend(
+        chunk, {**PROFILE, "country": "Kazakhstan"}, language=language
+    ).steps[0].applicable_notes[0]
+    assert note.text == EXPECTED[language][0]
+    assert note.original_text == sections(chunk)["exceptions"]
+
+
+@pytest.mark.parametrize(("country", "days"), [("Belarus", 90), ("Tajikistan", 15)])
+def test_other_exemptions_retain_source_days_and_clarification(chunk, country, days):
+    note = recommend(chunk, {**PROFILE, "country": country}).steps[0].applicable_notes[0]
+    assert note.days == days
+    assert note.text.endswith(CLARIFICATIONS["es"])
+    assert note.original_text == sections(chunk)["exceptions"]
+
+
+@pytest.mark.parametrize("country", ["Germany", "Kazakhstan\u200b"])
+def test_unadmitted_and_invalid_countries_have_no_exemption(chunk, country):
+    assert select_applicable_notes(sections(chunk), {"country": country}) == []
 
 
 def test_numbered_lines_after_note_heading_do_not_create_actions(chunk):
