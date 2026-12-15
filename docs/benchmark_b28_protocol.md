@@ -1,0 +1,119 @@
+# B28: protocolo de escenarios sintéticos
+
+Este conjunto es exploratorio: los escenarios son sintéticos y no sustituyen
+consultas reales de estudiantes. La revisión de los modelos no es anotación
+humana independiente; la decisión final corresponde a una sola persona, el
+usuario. No se convierte en el benchmark oficial ni modifica B3 o reviewed_114.
+No incluye casos negativos; su evaluación queda para un posible B28b.
+
+## Alcance y reparto
+
+Se preparan 30 escenarios con al menos un fragmento relevante cada uno:
+10 por idioma y entre uno y cuatro por categoría. Un caso ambiguo admite más
+de una lectura, pero tiene fragmentos relevantes claros. La comprobación de
+esa condición requiere revisión; no se deduce automáticamente del esquema.
+
+| Categoría | es | en | ru |
+|---|---:|---:|---:|
+| admin | 1 | 1 | 0 |
+| communication | 1 | 0 | 1 |
+| cultural_adaptation | 0 | 1 | 1 |
+| documents | 1 | 1 | 0 |
+| education | 1 | 0 | 1 |
+| finance | 0 | 1 | 1 |
+| food | 1 | 1 | 0 |
+| health | 1 | 0 | 1 |
+| housing | 0 | 1 | 1 |
+| language | 1 | 1 | 0 |
+| legal_rights | 1 | 0 | 1 |
+| migration | 0 | 1 | 1 |
+| safety | 1 | 1 | 0 |
+| scholarships | 1 | 0 | 1 |
+| transport | 0 | 1 | 0 |
+| visa | 0 | 0 | 1 |
+| **Total** | **10** | **10** | **10** |
+
+Se proponen cuatro casos ambiguos: admin en es, documents en en, housing en ru
+y migration en en; los demás serían normales. Es una planificación, no una
+afirmación de que existan consultas o anotaciones.
+
+## Instantánea
+
+La instantánea `data/eval/b28/corpus_snapshot.jsonl` reproduce la biblioteca
+medida en una copia aislada de 809c6e9. Su manifiesto registra el SHA-256,
+el commit, la fecha, los fragmentos y los caracteres de contenido. Se construyó
+con la guarda original y sin excepciones, cargando `chunks.py` por ruta: no se
+importaron torch, sentence_transformers, transformers ni requests. Todos los
+IDs relevantes de reviewed_114 estaban presentes. Las herramientas de uso
+habitual y sus pruebas leen la instantánea, no reconstruyen la biblioteca.
+El script `backend/eval/generate_b28_snapshot.py` conserva la lógica del generador y se ejecuta solo en una copia aislada con la guarda.
+Una instantánea no prueba que el corpus siga igual en commits posteriores.
+
+## Revisión
+
+1. Gemini 4 Neon genera propuestas a partir del paquete de generación y del
+   corpus completo. El usuario guarda el prompt exacto y registra su SHA-256,
+   el modelo y la fecha. Los perfiles son sintéticos.
+2. Claude Sonnet 5.5 recibe un paquete ciego por consulta: solo la consulta,
+   instrucciones y el corpus, sin categoría, tipo ni propuesta del generador.
+   El usuario guarda el prompt exacto y registra su hash, modelo y fecha.
+3. Solo si hay desacuerdo, Grok 4.7 recibe consulta, corpus y ambas propuestas.
+   Se guardan igualmente el prompt y su hash, modelo y fecha. El usuario registra
+   el motivo del desacuerdo y decide los fragmentos finales, tanto si acepta
+   una propuesta como si escoge otra lista válida.
+
+Los paquetes miden como máximo 60.000 caracteres cada uno. Si se dividen por
+fuente, hay que revisar **todos** antes de emitir una propuesta: el programa
+muestra también el SHA-256 de la concatenación de los paquetes en orden. Los
+prompts exactos deben archivarse fuera de los resultados del sistema y mantenerse
+disponibles para auditar sus hashes. No se registran perfiles o consultas reales.
+
+## Registro e importación
+
+`b28_scenarios.jsonl` es el registro maestro; el archivo
+`b28_scenarios.template.jsonl` está vacío y no contiene escenarios de ejemplo.
+Se importa una lista JSON de objetos; los registros nuevos necesitan
+`scenario_id`, `language`, `category`, `case_type`, `profile`, `query_text`,
+`generator_model`, `generator_date`, `generator_intended_targets` y
+`generator_prompt_sha256`. El usuario añade el hash del paquete exacto a la
+respuesta del generador antes de importarla. Las fechas usan `AAAA-MM-DD` y
+los hashes son SHA-256 hexadecimales en minúsculas.
+
+Una actualización identifica el registro mediante `scenario_id` y añade los
+campos de la etapa: `blind_reviewer_model`, `blind_reviewer_date`,
+`blind_reviewer_targets`, `blind_reviewer_prompt_sha256`, `agreement` y
+`review_status="revisado"`; y, si hay desacuerdo, `disagreement_reason` y
+los cuatro campos `tiebreak_model`, `tiebreak_date`, `tiebreak_targets` y
+`tiebreak_prompt_sha256`. Para decidir, se añaden `final_targets`,
+`final_decision_by="usuario"` y `review_status="decidido"`. Los targets son
+listas no vacías de IDs únicos de la instantánea. Los modelos de las etapas
+deben ser distintos. Los campos ausentes de etapas futuras permanecen nulos.
+Los valores ya registrados no se sustituyen; una decisión final es inmutable.
+
+Desde la raíz, con el intérprete configurado del proyecto:
+
+```powershell
+venv311\Scripts\python.exe backend\eval\b28.py validate
+venv311\Scripts\python.exe backend\eval\b28.py packet generation --output-dir <directorio-nuevo>
+venv311\Scripts\python.exe backend\eval\b28.py import <respuesta.json>
+venv311\Scripts\python.exe backend\eval\b28.py packet blind --scenario-id <id> --output-dir <directorio-nuevo>
+venv311\Scripts\python.exe backend\eval\b28.py packet tiebreak --scenario-id <id> --output-dir <directorio-nuevo>
+venv311\Scripts\python.exe backend\eval\b28.py export
+```
+
+Los paquetes no se sobrescriben. El importador rechaza lotes inválidos sin
+modificar el maestro y compara consultas mediante NFKC, casefold y espacios
+normalizados con el conjunto extendido, reviewed_114 y el propio B28. El
+exportador exige 30 decisiones, la distribución de idiomas y los límites por
+categoría; no sobrescribe un benchmark existente. Incluye la procedencia dentro
+de `metadata`, que el cargador conserva, y marca los registros como no elegibles
+para métricas oficiales. No ejecuta el recuperador.
+
+## Congelación
+
+Una vez que el usuario decide los 30 escenarios, el conjunto se congela y no
+se usa para ajustar el sistema. Se evalúa una sola vez tras esa decisión; las
+herramientas de preparación no ejecutan esa evaluación ni pueden impedir por
+sí solas una ejecución posterior. La ausencia de casos negativos impide medir
+rechazo de consultas sin respuesta. La revisión final por una sola persona limita
+la independencia y no permite estimar acuerdo entre personas.
