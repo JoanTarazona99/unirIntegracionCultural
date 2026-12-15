@@ -54,13 +54,13 @@ Una instantánea no prueba que el corpus siga igual en commits posteriores.
 1. Gemini 4 Neon genera propuestas a partir del paquete de generación y del
    corpus completo. El usuario guarda el prompt exacto y registra su SHA-256,
    el modelo y la fecha. Los perfiles son sintéticos.
-2. Claude Sonnet 5.5 recibe un paquete ciego por consulta: solo la consulta,
-   instrucciones y el corpus, sin categoría, tipo ni propuesta del generador.
+2. Claude Sonnet 5.5 recibe un paquete ciego con consultas, instrucciones y el
+   corpus, sin categoría, tipo ni propuesta del generador.
    El usuario guarda el prompt exacto y registra su hash, modelo y fecha.
-3. Solo si hay desacuerdo, Grok 4.7 recibe consulta, corpus y ambas propuestas.
-   Se guardan igualmente el prompt y su hash, modelo y fecha. El usuario registra
-   el motivo del desacuerdo y decide los fragmentos finales, tanto si acepta
-   una propuesta como si escoge otra lista válida.
+3. Solo si hay desacuerdo, Grok 4.7 puede recibir consulta, corpus y ambas
+   propuestas. Se guardan el prompt y su hash, modelo y fecha. Alternativamente,
+   el usuario puede decidir sin desempate registrando su motivo. El usuario decide
+   los fragmentos finales, tanto si acepta una propuesta como si escoge otra lista válida.
 
 Los paquetes miden como máximo 60.000 caracteres cada uno. Si se dividen por
 fuente, hay que revisar **todos** antes de emitir una propuesta: el programa
@@ -83,13 +83,18 @@ El campo `profile` es texto sintético no vacío.
 Una actualización identifica el registro mediante `scenario_id` y añade los
 campos de la etapa: `blind_reviewer_model`, `blind_reviewer_date`,
 `blind_reviewer_targets`, `blind_reviewer_prompt_sha256`, `agreement` y
-`review_status="revisado"`; y, si hay desacuerdo, `disagreement_reason` y
-los cuatro campos `tiebreak_model`, `tiebreak_date`, `tiebreak_targets` y
-`tiebreak_prompt_sha256`. Para decidir, se añaden `final_targets`,
+`review_status="revisado"`, tanto si hay acuerdo como si no. En un desacuerdo
+revisado, el desempate y el motivo pueden permanecer pendientes. Para decidir
+un desacuerdo se requiere o bien un motivo escrito por el usuario en
+`disagreement_reason`, o bien los cuatro campos `tiebreak_model`,
+`tiebreak_date`, `tiebreak_targets` y `tiebreak_prompt_sha256`. Para decidir,
+se añaden `final_targets`,
 `final_decision_by="usuario"` y `review_status="decidido"`. Los targets son
 listas no vacías de IDs únicos de la instantánea. Los modelos de las etapas
 deben ser distintos. Los campos ausentes de etapas futuras permanecen nulos.
 Los valores ya registrados no se sustituyen; una decisión final es inmutable.
+`borrador` contiene únicamente la propuesta del generador; `revisado` incorpora
+la revisión ciega y `decidido` incorpora la decisión final del usuario.
 
 Desde la raíz, con el intérprete configurado del proyecto:
 
@@ -100,6 +105,7 @@ venv311\Scripts\python.exe backend\eval\b28.py import <respuesta.json>
 venv311\Scripts\python.exe backend\eval\b28.py packet blind --scenario-id <id> --output-dir <directorio-nuevo>
 venv311\Scripts\python.exe backend\eval\b28.py packet blind --all-scenarios --output-dir <directorio-nuevo>
 venv311\Scripts\python.exe backend\eval\b28.py packet tiebreak --scenario-id <id> --output-dir <directorio-nuevo>
+venv311\Scripts\python.exe backend\eval\b28.py packet tiebreak --all-scenarios --output-dir <directorio-nuevo>
 venv311\Scripts\python.exe backend\eval\b28.py export
 ```
 
@@ -110,6 +116,8 @@ exportador exige 30 decisiones, la distribución de idiomas y los límites por
 categoría; no sobrescribe un benchmark existente. Incluye la procedencia dentro
 de `metadata`, que el cargador conserva, y marca los registros como no elegibles
 para métricas oficiales. No ejecuta el recuperador.
+El paquete conjunto de desempate incluye solo desacuerdos revisados, ordenados
+por `scenario_id`, y alterna las propuestas A/B entre generador y revisor.
 
 ## Congelación
 

@@ -238,12 +238,14 @@ def validate_records(
                 or record["tiebreak_model"] == record["blind_reviewer_model"]
             ):
                 error("desempate incompleto o sin desacuerdo")
-            if agreement == "desacuerdo" and not _nonempty(record["disagreement_reason"]):
-                error("falta disagreement_reason")
+            if record["disagreement_reason"] is not None and not _nonempty(record["disagreement_reason"]):
+                error("disagreement_reason debe ser texto no vacío")
             if agreement == "acuerdo" and record["disagreement_reason"] is not None:
                 error("no hay desacuerdo que justificar")
-            if status == "decidido" and agreement == "desacuerdo" and not has_tie:
-                error("falta desempate")
+            if status == "decidido" and agreement == "desacuerdo" and not (
+                has_tie or _nonempty(record["disagreement_reason"])
+            ):
+                error("falta desempate o motivo del usuario")
         if status == "decidido":
             if not valid_targets["final_targets"] or record["final_decision_by"] != "usuario":
                 error("falta decisión final del usuario")
@@ -464,6 +466,44 @@ def tiebreak_packets(record: Mapping[str, Any], corpus: Sequence[Mapping[str, st
     return _pack(prefix, corpus)
 
 
+def tiebreak_batch_packets(
+    records: Sequence[Mapping[str, Any]], corpus: Sequence[Mapping[str, str]]
+) -> list[str]:
+    selected = sorted(
+        (record for record in records if record["review_status"] == "revisado"
+         and record["agreement"] == "desacuerdo"),
+        key=lambda record: record["scenario_id"],
+    )
+    if not selected:
+        raise ValueError("No hay escenarios revisados con desacuerdo")
+    instruction = (
+        "Resuelve independientemente cada discrepancia usando todos los fragmentos. "
+        "La decisión final corresponde al usuario.\nESCENARIOS:\n"
+    )
+    suffix = "\nFRAGMENTOS:\n" + _corpus_text(corpus) + "\n"
+    packets: list[str] = []
+    batch: list[str] = []
+    for index, record in enumerate(selected):
+        proposals = (record["generator_intended_targets"], record["blind_reviewer_targets"])
+        if index % 2:
+            proposals = proposals[::-1]
+        scenario = json.dumps({
+            "scenario_id": record["scenario_id"], "query_text": record["query_text"],
+            "A": proposals[0], "B": proposals[1],
+        }, ensure_ascii=False, separators=(",", ":"))
+        if len(instruction + "\n".join(batch + [scenario]) + suffix) > MAX_PACKET:
+            if not batch:
+                raise ValueError("Un escenario y el corpus superan 60000 caracteres")
+            packets.append(instruction + "\n".join(batch) + suffix)
+            batch = []
+        if len(instruction + scenario + suffix) > MAX_PACKET:
+            raise ValueError("Un escenario y el corpus superan 60000 caracteres")
+        batch.append(scenario)
+    if batch:
+        packets.append(instruction + "\n".join(batch) + suffix)
+    return packets
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -495,9 +535,10 @@ def main(argv: Sequence[str] | None = None) -> int:
                     raise ValueError("generation no acepta selección de escenarios")
                 packets = generation_packets(corpus)
             elif args.all_scenarios:
-                if args.kind != "blind" or args.scenario_id is not None:
-                    raise ValueError("--all-scenarios es solo para blind sin scenario-id")
-                packets = blind_batch_packets(records, corpus)
+                if args.kind not in ("blind", "tiebreak") or args.scenario_id is not None:
+                    raise ValueError("--all-scenarios requiere blind o tiebreak sin scenario-id")
+                packets = (blind_batch_packets(records, corpus) if args.kind == "blind"
+                           else tiebreak_batch_packets(records, corpus))
             else:
                 matches = [item for item in records if item["scenario_id"] == args.scenario_id]
                 if len(matches) != 1:

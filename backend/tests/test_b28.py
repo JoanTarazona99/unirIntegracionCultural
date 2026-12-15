@@ -144,10 +144,12 @@ def test_validation_demands_independent_review_and_tiebreak():
     record.update({
         "blind_reviewer_targets": ["fixture::1"],
         "agreement": "desacuerdo",
-        "disagreement_reason": "fixture",
     })
-    with pytest.raises(ValueError, match="falta desempate"):
+    with pytest.raises(ValueError, match="falta desempate o motivo"):
         b28.validate_records([record], IDS, set())
+    record["disagreement_reason"] = "motivo del usuario"
+    b28.validate_records([record], IDS, set())
+    record["disagreement_reason"] = None
     record.update({
         "tiebreak_model": "fixture-tiebreak",
         "tiebreak_date": "2026-01-03",
@@ -155,6 +157,18 @@ def test_validation_demands_independent_review_and_tiebreak():
         "tiebreak_prompt_sha256": PROMPT_HASH,
     })
     b28.validate_records([record], IDS, set())
+
+
+def test_reviewed_disagreement_does_not_require_a_tiebreak_or_reason():
+    record = decided()
+    record.update({
+        "blind_reviewer_targets": ["fixture::1"], "agreement": "desacuerdo",
+        "review_status": "revisado", "final_targets": None, "final_decision_by": None,
+    })
+    b28.validate_records([record], IDS, set())
+    record["review_status"] = "borrador"
+    with pytest.raises(ValueError, match="borrador no puede contener revisión"):
+        b28.validate_records([record], IDS, set())
 
 
 def test_export_loads_with_real_benchmark_loader(tmp_path):
@@ -246,6 +260,31 @@ def test_tiebreak_requires_disagreement_and_exposes_only_proposals():
     packet = b28.tiebreak_packets(record, [])[0]
     assert "fixture::0" in packet and "fixture::1" in packet
     assert "fixture-generator" not in packet and "case_type" not in packet
+
+
+def test_tiebreak_batch_is_blind_alternating_and_selects_disagreements():
+    corpus, _ = b28.load_snapshot()
+    records = []
+    for i in range(4):
+        record = draft(i)
+        record.update({
+            "review_status": "revisado", "agreement": "desacuerdo",
+            "blind_reviewer_targets": ["fixture::1"],
+        })
+        records.append(record)
+    records[2]["agreement"] = "acuerdo"
+    packet, = b28.tiebreak_batch_packets(records[::-1], corpus)
+    assert len(packet) <= b28.MAX_PACKET
+    prefix, serialized = packet.split("\nFRAGMENTOS:\n", 1)
+    scenarios = [json.loads(line) for line in prefix.split("\nESCENARIOS:\n", 1)[1].splitlines()]
+    assert [row["scenario_id"] for row in scenarios] == ["fixture-0", "fixture-1", "fixture-3"]
+    assert all(set(row) == {"scenario_id", "query_text", "A", "B"} for row in scenarios)
+    assert [(row["A"], row["B"]) for row in scenarios] == [
+        (["fixture::0"], ["fixture::1"]), (["fixture::1"], ["fixture::0"]),
+        (["fixture::0"], ["fixture::1"]),
+    ]
+    assert [json.loads(line) for line in serialized.splitlines()] == corpus
+    assert all(field not in prefix for field in ("category", "case_type", "profile", "fixture-generator"))
 
 
 def test_import_updates_draft_and_never_overwrites_decision(tmp_path):
