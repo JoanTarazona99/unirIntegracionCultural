@@ -1,0 +1,7 @@
+data/eval/benchmark.jsonl text eol=crlf
+data/eval/benchmark_extended_review_template.jsonl text eol=crlf
+data/eval/benchmark_extended_reviewed_114.jsonl text eol=crlf
+data/eval/benchmark_extended_reviewed_114.manifest.json text eol=crlf
+data/eval/benchmark_extended_reviewed_114_diagnostics.json text eol=crlf
+data/eval/benchmark_extended.jsonl text eol=lf
+data/eval/benchmark_extended_reviewed_114_b3.jsonl text eol=lf
