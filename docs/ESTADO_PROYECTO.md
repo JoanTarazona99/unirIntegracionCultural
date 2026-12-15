@@ -1,7 +1,7 @@
 # Estado del proyecto y lista de tareas
 
 
-Actualizado: 2026-12-15 (decimosexta versión). Documento de continuidad: resume lo verificado y lo pendiente. No sustituye al código ni a los tests.
+Actualizado: 2026-12-15 (decimoséptima versión). Documento de continuidad: resume lo verificado y lo pendiente. No sustituye al código ni a los tests.
 
 
 ## Alcance de la propuesta (módulo de recomendaciones procedimentales)
@@ -124,7 +124,7 @@ Lo implementado:
 - Entrada del mapa creada con reviewed=false, source_trust 0.0 y reviewed_by vacío (revisada después; ver B18). No se tocaron data/eval ni los artefactos del benchmark.
 
 
-Verificación según el informe de la herramienta, sin red, en venv311: 241 pruebas pasadas, 1 fallida y 44 excluidas (marcadas controlled_network). La fallida es tests/test_benchmark_generation.py::test_checked_in_outputs_match_generator_and_manifest_hash: en el equipo del autor el archivo benchmark_extended.jsonl tiene CRLF (git ls-files --eol: i/lf w/crlf; core.autocrlf=true) y, normalizado a LF, su hash coincide con el manifiesto. El fallo es anterior a B21 y no proviene de los datos (en Linux o CI pasaría, por inferencia). No se modificó el archivo.
+Verificación según el informe de la herramienta, sin red, en venv311: 241 pruebas pasadas, 1 fallida y 44 excluidas (marcadas controlled_network). La fallida es tests/test_benchmark_generation.py::test_checked_in_outputs_match_generator_and_manifest_hash: en el equipo del autor el archivo benchmark_extended.jsonl tenía CRLF (git ls-files --eol: i/lf w/crlf; core.autocrlf=true) y, normalizado a LF, su hash coincide con el manifiesto. El fallo era anterior a B21 y no provenía de los datos; no se modificó el archivo entonces. La afirmación de que pasaría en Linux o CI era una inferencia: el CI no ejecuta esta prueba y B23 la verificó después en Windows.
 
 
 Correcciones hechas durante la revisión: la línea "copia de todas las páginas" del borrador no estaba respaldada para el registro (la página oficial la menciona solo en la solicitud de prórroga); se cambió a "Pasaporte y su copia". Se añadió que las exenciones por nacionalidad cuentan desde el cruce de la frontera.
@@ -242,7 +242,7 @@ Medición en memoria con las ocho consultas exactas (Unicode escapado tras detec
 La consulta 2 devuelve complete con el original ruso y los avisos de admisión entre escrituras y de original ruso. Con traductor falso, la ruta ASGI de FastAPI y model_dump_json() devuelven el mismo paso (HTTP 200) para original_only y machine_translated; no se abrió ninguna conexión. No hay evidencia de traducción automática real: ninguna medición usó un traductor real.
 
 
-Verificación de la suite, sin red, en venv311, con guardas (bloquean red, escrituras fuera de un temporal aislado y procesos; pueden influir en los resultados): 529 pasadas, 7 fallidas, 5 errores y 44 excluidas (controlled_network). Los 12 casos fallidos fallan también en una copia aislada de HEAD (worktree temporal, ya eliminado) bajo las mismas guardas, así que no son regresiones de e0853d4:
+Verificación de la suite, sin red, en venv311, con guardas (bloquean red, escrituras fuera de un temporal aislado y procesos; pueden influir en los resultados): 529 pasadas, 7 fallidas, 5 errores y 44 excluidas (controlled_network). Los casos no aprobados también fallaron en una copia aislada de HEAD (worktree temporal, ya eliminado) bajo las mismas guardas, así que no son regresiones de e0853d4; B23 resolvió después cuatro de ellos:
 
 
 - Cuatro por CRLF en benchmarks: test_benchmark_generation (hash), test_benchmark_review_export (manifiesto y diagnósticos) y dos de test_reviewed_benchmark_b3_adapter (hash y regeneración determinista). Comprobado en memoria: los hashes de benchmark_extended.jsonl y benchmark_extended_reviewed_114_b3.jsonl coinciden con sus manifiestos tras normalizar CRLF a LF.
@@ -320,7 +320,7 @@ Las 23 consultas no migratorias (15 negativas: coche, matrimonio, empresa, marca
 ### Verificación de la suite (3afa30c)
 
 
-686 pasadas, 7 fallidas, 5 errores y 44 excluidas (controlled_network), con 150 pruebas focalizadas aprobadas. Los 12 casos fallidos son los mismos de e0853d4: 4 por CRLF, 2 por retriever denso, 1 por ENABLE_EXTERNAL_SEARCH=0 y 5 por TestClient/httpx; ningún fallo nuevo.
+686 pasadas, 7 fallidas, 5 errores y 44 excluidas (controlled_network), con 150 pruebas focalizadas aprobadas. Los casos no aprobados fueron los mismos de e0853d4: 4 por CRLF, 2 por retriever denso, 1 por ENABLE_EXTERNAL_SEARCH=0 y 5 por TestClient/httpx; ningún fallo nuevo. B23 resolvió después los cuatro de CRLF.
 
 
 Guarda de la ejecución: ganchos de auditoría de Python que bloquean red y procesos y permiten operaciones de archivo solo dentro de un temporal nuevo; no es aislamiento del sistema operativo. Bloqueos registrados: socket.bind en ::1 y 127.0.0.1, tres intentos de lanzar cmd.exe y cinco os.mkdir bloqueados en data (data, data\kb_versions, data\audio dos veces y data\tts_cache). Una ejecución anterior que bloqueaba también los borrados y reemplazos dentro del temporal produjo 89 fallos y no se usó para comparar.
@@ -380,7 +380,7 @@ En procedural_service.recommend, la abstención por evidence_assessment se omite
 Las consultas originales 1, 2 y 4 (es y fr) completan con 1 paso en ambas rutas desde B17i; la visa se abstiene; las demás consultas no migratorias piden aclaración. Las 15 negativas, las 6 sondas, la visa y "other" no cambian de hash con B17k. De las ocho consultas de clasificación, "регистрация иностранных студентов" recibe la aclaración (no contiene término de migración) y "как поставить на миграционный учет студента" se abstiene en las dos rutas (límite 27).
 
 
-Suite tras B17i y B17j: 302 pruebas focalizadas y 764 pasadas, 7 fallidas, 5 errores y 44 excluidas. Suite tras B17k: 409 focalizadas y 871 pasadas, 7 fallidas, 5 errores y 44 excluidas. En ambas, los 12 casos fallidos son los conocidos (4 por CRLF, 2 por retriever denso, 1 por ENABLE_EXTERNAL_SEARCH=0 y 5 por TestClient/httpx) y no hay fallos nuevos. La guarda de las ejecuciones bloqueó los mismos eventos de red, procesos y mkdir de siempre.
+Suite tras B17i y B17j: 302 pruebas focalizadas y 764 pasadas, 7 fallidas, 5 errores y 44 excluidas. Suite tras B17k: 409 focalizadas y 871 pasadas, 7 fallidas, 5 errores y 44 excluidas. En ambas, los casos no aprobados fueron los conocidos (4 por CRLF, 2 por retriever denso, 1 por ENABLE_EXTERNAL_SEARCH=0 y 5 por TestClient/httpx) y no hubo fallos nuevos; B23 resolvió después los cuatro de CRLF. La guarda de las ejecuciones bloqueó los mismos eventos de red, procesos y mkdir de siempre.
 
 
 ## B16: empaquetado de la imagen demo (commit aca186a)
@@ -594,7 +594,7 @@ Vivienda: dorm = dorm, dormitory, residencia, residencia universitaria, résiden
 ### Verificación medida
 
 
-La suite offline obtuvo 941 pasadas, 7 fallidas, 5 errores y 44 excluidas (997 colectadas, 953 seleccionadas). Los 12 casos fallidos son los conocidos: cuatro relacionados con hashes/CRLF, dos del retriever denso, uno de ENABLE_EXTERNAL_SEARCH y cinco de TestClient/httpx. La regresión de los 14 módulos procedimentales obtuvo 533 pasadas; el archivo de notas, 70.
+La suite offline obtuvo 941 pasadas, 7 fallidas, 5 errores y 44 excluidas (997 colectadas, 953 seleccionadas). Los casos no aprobados fueron los conocidos: cuatro relacionados con hashes/CRLF, dos del retriever denso, uno de ENABLE_EXTERNAL_SEARCH y cinco de TestClient/httpx; B23 resolvió después los cuatro de hashes/CRLF. La regresión de los 14 módulos procedimentales obtuvo 533 pasadas; el archivo de notas, 70.
 
 
 La comparación ASGI de las respuestas de los escenarios 1 a 6 y 9 a 16 fue idéntica byte a byte a la línea base:
@@ -712,7 +712,7 @@ Se modificaron cinco pruebas existentes dentro de tres clases de expectativas au
 Se añadieron cinco pruebas (22 casos): alias de Ucrania sin exención, Ucrania con vivienda en alquiler, texto completo de Kazakhstan en cinco idiomas y original_text, Bielorrusia y Tayikistán con la frase, y países no admitidos o inválidos sin nota. Se mantiene la cobertura de los otros cinco países y de los alias de Ucrania.
 
 
-El archivo de notas obtuvo 92 pasadas y los 14 módulos procedimentales 555. La suite offline obtuvo 963 pasadas, 7 fallidas, 5 errores y 44 excluidas: 22 pasadas más que las 941 anteriores, por los casos nuevos; los 12 casos no aprobados son los conocidos. Las 14 respuestas ASGI de la línea base coincidieron byte a byte, con los mismos SHA-256 de B26b.
+El archivo de notas obtuvo 92 pasadas y los 14 módulos procedimentales 555. La suite offline obtuvo 963 pasadas, 7 fallidas, 5 errores y 44 excluidas: 22 pasadas más que las 941 anteriores, por los casos nuevos; los casos no aprobados eran los conocidos y B23 resolvió después cuatro. Las 14 respuestas ASGI de la línea base coincidieron byte a byte, con los mismos SHA-256 de B26b.
 
 
 La guarda de la suite registró 2 bloqueos de red, 0 de procesos, 8 escrituras y 0 borrados. Se reconstruyó en esta tarea y bloquea la apertura de nul fuera del temporal: el primer arranque de pytest falló por ello y se resolvió poniendo el log dentro del temporal. Interpretación no confirmada: los tres intentos de lanzar cmd.exe registrados en B26b podrían detenerse ahora un paso antes, explicando el cambio de 5 a 8 escrituras y de 3 a 0 procesos. La guarda usa auditoría de Python y no aísla el sistema operativo.
@@ -760,6 +760,28 @@ La aplicabilidad a estudiantes de las exenciones de la UEE sigue sin resolverse:
 Decisión del autor: Ucrania queda fuera de la aplicación de la exención, sin nota de exención y con el plazo general. No se elimina del código: _exemptions descarta toda la frase si alguna de las formas rusas de los países que nombra no figura entre los nombres de COUNTRIES, por lo que eliminar Ucrania impediría analizar la frase fuente completa. La nota de Ucrania y la frase de plazos permanecen como están.
 
 
+## B23: atributos de fin de línea para data/eval (commit 993829a)
+
+
+El diagnóstico encontró que los manifiestos mezclan hashes de bytes LF y CRLF. La plantilla de revisión se escribe con write_text sin newline explícito, que en Windows produce CRLF; no se encontró el exportador de reviewed_114. El commit añade siete reglas por archivo en .gitattributes, sin cambiar datos, manifiestos ni resultados:
+
+
+- eol=crlf: benchmark.jsonl, benchmark_extended_review_template.jsonl, benchmark_extended_reviewed_114.jsonl, benchmark_extended_reviewed_114.manifest.json y benchmark_extended_reviewed_114_diagnostics.json.
+- eol=lf: benchmark_extended.jsonl y benchmark_extended_reviewed_114_b3.jsonl.
+
+
+Las cuatro pruebas de hash pasaron en Windows (4 de 4). La suite offline completa en venv311 bajo guarda obtuvo 967 pasadas, 3 fallidas, 5 errores y 44 excluidas: los casos conocidos no aprobados pasaron de 12 a 8. Quedan dos fallos del retriever denso, uno con ENABLE_EXTERNAL_SEARCH=0 y cinco errores TestClient/httpx. La guarda usa auditoría de Python y no aísla el sistema operativo.
+
+
+Dos clones temporales con core.autocrlf=false y true reprodujeron los siete archivos byte a byte y pasaron las cuatro pruebas en cada clon. Ambas simulaciones se ejecutaron en Windows, no en Linux. El CI de tests.yml usa Ubuntu pero no ejecuta estas cuatro pruebas.
+
+
+B23b queda pendiente: fijar newline en los escritores y regenerar los manifiestos en LF sería una solución más uniforme a largo plazo, pero cambia artefactos de procedencia y requiere un exportador reproducible. Los resultados históricos de data/eval/results registran los hashes de benchmark.jsonl en CRLF; benchmark_extended_reviewed_114_b3.jsonl en LF; benchmark_extended_reviewed_114.jsonl, su manifiesto y sus diagnósticos en CRLF; y benchmark_extended.jsonl en LF. No deben regenerarse.
+
+
+Nota operativa: tras convertir terminaciones, git status puede mostrar M aunque git diff esté vacío; puede requerirse git update-index --refresh para refrescar el índice, comprobando su salida y el estado. En B23 el comando devolvió needs update y código 1; tras consultar el estado, el índice quedó actualizado y los archivos dejaron de aparecer como M. La opción --no-optional-locks es global: git --no-optional-locks status.
+
+
 ## Límites conocidos
 
 
@@ -777,7 +799,7 @@ Decisión del autor: Ucrania queda fuera de la aplicación de la exención, sin 
 12. data/procedural/examples/migration_registration.json conserva el plazo antiguo y su manifiesto guarda el SHA-256 del JSON canónico del ejemplo. test_procedural_examples.py no compara el ejemplo con el corpus, por lo que no detecta la desactualización.
 13. Cinco consultas de data/eval/benchmark.jsonl apuntan a МВД РФ::0 y algunas notas conservan el plazo antiguo o el УФМС. Los resultados de evaluación versionados registran commit, hash del benchmark y 44 chunks, pero no el hash del contenido del corpus: son válidos para el corpus que evaluaron, no para el modificado.
 14. La prueba de 65 consultas es una simulación de fusión de rankings con datos sintéticos; describirla en la tesis como prueba del mecanismo, no como evaluación de recuperación sobre el corpus real.
-15. En el equipo Windows del autor (core.autocrlf=true) fallan cuatro pruebas de benchmark por terminaciones CRLF en benchmark_extended.jsonl y benchmark_extended_reviewed_114_b3.jsonl; ver B23.
+15. Antes de B23 fallaban cuatro pruebas de benchmark en Windows por terminaciones de línea; con los atributos de 993829a pasaron las cuatro en ese entorno. No se ejecutaron en Linux; ver B23 y B23b.
 16. Ninguna medición ha usado un traductor real: la traducción automática de la respuesta solo está probada con traductores falsos. Con traductor real, la calidad y la integridad de la traducción no están medidas.
 17. TestClient/httpx es incompatible en venv311 (Client.__init__() rechaza app): cinco pruebas de API no se pueden ejecutar en este entorno, ni en HEAD ni en el árbol actual. La serialización procedimental se comprobó invocando ASGI directamente, no con TestClient.
 18. En venv311 el retriever denso no está disponible, por lo que las pruebas de recuperación multilingüe de test_integration_phase4 devuelven cero resultados.
@@ -821,6 +843,7 @@ Decisión del autor: Ucrania queda fuera de la aplicación de la exención, sin 
 56. b26b-candidate conserva el texto anterior de las notas; B26c no está validado en contenedor.
 57. Uzbekistán (15 días) no figura en la fuente de КубГУ y no genera nota.
 58. original_text de la nota de exención incluye la frase fuente con los 90 días de Ucrania, ya desactualizados; ninguna interfaz lo muestra.
+59. El manifiesto inicial de revisión registra el hash de plantilla 077c8dc6…, que no coincide con ninguna terminación de la plantilla actual; corresponde a la plantilla anterior en CRLF. Ninguna de las cuatro pruebas de B23 comprueba esa relación.
 
 
 ## Tareas pendientes
@@ -848,7 +871,8 @@ Decisión del autor: Ucrania queda fuera de la aplicación de la exención, sin 
 - B20: regenerar las traducciones de МВД РФ::0 (ar, en, es, fr, vi, zh) con backend/scripts/pretranslate_sources.py, que usa Google Translate y requiere red y --force; autorización de red aparte.
 - B21: HECHO (b470af9). Fuente nueva de KubSU, corpus v2 y benchmark fijado en v1.
 - B22 (opcional): campo de unidad para los plazos (laborables o naturales) en el paso procedimental, si se necesita un valor numérico.
-- B23: terminaciones de línea de data/eval. Añadir un .gitattributes que fije LF para data/eval y renormalizar esos archivos (al menos benchmark_extended.jsonl y benchmark_extended_reviewed_114_b3.jsonl), de modo que pasen también en Windows las cuatro pruebas de hash y manifiesto afectadas. Commit separado; requiere autorización.
+- B23: HECHO (993829a). Siete atributos por archivo preservan los hashes LF y CRLF; cuatro pruebas aprobadas en Windows y en dos clones temporales también en Windows.
+- B23b: pendiente. Estudiar escritores con newline fijo en LF y regeneración coherente de manifiestos, preservando la procedencia; requiere un exportador reproducible y autorización para modificar los artefactos afectados. No regenerar los resultados históricos.
 - B24 (opcional): comprobar /api/search y el chat en un contenedor aislado con la imagen candidata (límite 8). Requiere autorización de ejecución, y de red si el flujo la necesita.
 - B25: HECHO para la construcción y validación aislada de b26b-candidate. Sigue pendiente decidir y ejecutar la promoción a imagen de la demo (etiqueta que usa docker-compose.demo.yml), con reconstrucción y revalidación para incluir B26c, conservando el volumen unirintegracioncultural_demo_feedback (límite 30); requiere autorización.
 - B26: diagnóstico HECHO (ver B26 y B27): identificó la extracción de secciones y los límites de perfil.
@@ -873,7 +897,7 @@ Decisión del autor: Ucrania queda fuera de la aplicación de la exención, sin 
 
 
 - M01: snapshots de test_multilingual_universities.py para CI.
-- M02: validar la suite completa. Hecho parcialmente con 6433e19 (871 pasadas, 7 fallidas, 5 errores, todos preexistentes); quedan las causas de entorno: CRLF (B23), retriever denso, ENABLE_EXTERNAL_SEARCH y TestClient/httpx (M10).
+- M02: validar la suite completa. B23 obtuvo 967 pasadas, 3 fallidas, 5 errores y 44 excluidas; quedan retriever denso, ENABLE_EXTERNAL_SEARCH y TestClient/httpx (M10).
 - M03: warnings de NumPy y python-multipart.
 - M04: avisos de Node 20 y migración de ubuntu-latest.
 - M07: defecto de asyncio.run en la inicialización de la base de datos.
@@ -887,7 +911,7 @@ Decisión del autor: Ucrania queda fuera de la aplicación de la exención, sin 
 
 1. B26a, B26b y B26c: HECHOS. B25-2 aprobó 7b, 8b y 8c; B26d recibió respuesta y queda pendiente la aplicabilidad a estudiantes de las exenciones de la UEE.
 2. B28: ampliar la etapa 7 con consultas reales y esperados independientes (límites 29 y 38).
-3. Promoción de la imagen con reconstrucción y revalidación de B26c (B25) y B24, para que la demo refleje los cambios; después B23, M10, B19, B20 y B18 para МВД РФ::0 y МФЦ::0.
+3. Promoción de la imagen con reconstrucción y revalidación de B26c (B25) y B24, para que la demo refleje los cambios; después B23b, M10, B19, B20 y B18 para МВД РФ::0 y МФЦ::0.
 4. B17h, B17l y B17m según lo que muestren los escenarios.
 5. Evaluar (etapa 8).
 
