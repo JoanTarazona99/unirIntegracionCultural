@@ -134,57 +134,68 @@ def validate_records(
 ) -> None:
     seen_ids: set[str] = set()
     seen_queries: set[str] = set()
+    errors: list[str] = []
     for index, record in enumerate(records, 1):
         label = f"registro {index}"
-        if not isinstance(record, Mapping) or set(record) != set(FIELDS):
-            raise ValueError(f"{label}: campos ausentes o no admitidos")
+        if not isinstance(record, Mapping):
+            errors.append(f"{label}: se requiere un objeto")
+            continue
+        if set(record) != set(FIELDS):
+            errors.append(f"{label}: campos ausentes o no admitidos")
+            record = {field: record.get(field) for field in FIELDS}
+        if _nonempty(record["scenario_id"]):
+            label = f"{label} ({record['scenario_id']})"
+        def error(message: str) -> None:
+            errors.append(f"{label}: {message}")
+
         scenario_id = record["scenario_id"]
         if not _nonempty(scenario_id) or scenario_id in seen_ids:
-            raise ValueError(f"{label}: scenario_id vacío o duplicado")
-        seen_ids.add(scenario_id)
+            error("scenario_id vacío o duplicado")
+        if _nonempty(scenario_id):
+            seen_ids.add(scenario_id)
         if (
             not isinstance(record["language"], str)
             or record["language"] not in LANGUAGES
             or not isinstance(record["category"], str)
             or record["category"] not in CATEGORIES
         ):
-            raise ValueError(f"{label}: idioma o categoría no válidos")
+            error("idioma o categoría no válidos")
         if not isinstance(record["case_type"], str) or record["case_type"] not in {"normal", "ambiguo"}:
-            raise ValueError(f"{label}: case_type no válido")
-        if not isinstance(record["profile"], dict):
-            raise ValueError(f"{label}: profile debe ser un objeto JSON")
-        try:
-            json.dumps(record["profile"], allow_nan=False)
-        except (TypeError, ValueError) as exc:
-            raise ValueError(f"{label}: profile no es JSON válido") from exc
+            error("case_type no válido")
+        if not _nonempty(record["profile"]):
+            error("profile debe ser texto no vacío")
         query = record["query_text"]
         if not _nonempty(query):
-            raise ValueError(f"{label}: query_text vacío")
-        normalized = normalize_query(query)
-        if normalized in previous_queries or normalized in seen_queries:
-            raise ValueError(f"{label}: query_text duplicado")
-        seen_queries.add(normalized)
+            error("query_text vacío")
+        else:
+            normalized = normalize_query(query)
+            if normalized in previous_queries or normalized in seen_queries:
+                error("query_text duplicado")
+            seen_queries.add(normalized)
         if (
             record["source"] != "synthetic_llm"
             or not isinstance(record["review_status"], str)
             or record["review_status"] not in STAGES
         ):
-            raise ValueError(f"{label}: source o review_status no válidos")
+            error("source o review_status no válidos")
         if not _nonempty(record["generator_model"]) or not _date(record["generator_date"]):
-            raise ValueError(f"{label}: modelo o fecha del generador no válidos")
+            error("modelo o fecha del generador no válidos")
         if not _sha(record["generator_prompt_sha256"]):
-            raise ValueError(f"{label}: falta SHA-256 del prompt de generación")
+            error("falta SHA-256 del prompt de generación")
+        valid_targets: dict[str, bool] = {}
         for field in TARGETS:
             targets = record[field]
             if targets is None and field != "generator_intended_targets":
+                valid_targets[field] = False
                 continue
-            if (
+            valid_targets[field] = not (
                 not isinstance(targets, list)
                 or not targets
                 or not all(_nonempty(item) and item in valid_ids for item in targets)
                 or len(targets) != len(set(targets))
-            ):
-                raise ValueError(f"{label}: {field} debe contener IDs únicos existentes")
+            )
+            if not valid_targets[field]:
+                error(f"{field} debe contener IDs únicos existentes")
         status = record["review_status"]
         blind_fields = (
             "blind_reviewer_model", "blind_reviewer_date", "blind_reviewer_targets",
@@ -196,49 +207,52 @@ def validate_records(
         )
         if status == "borrador":
             if any(record[field] is not None for field in blind_fields + tie_fields):
-                raise ValueError(f"{label}: borrador no puede contener revisión")
+                error("borrador no puede contener revisión")
             if record["agreement"] != "n/a":
-                raise ValueError(f"{label}: agreement debe ser n/a")
-        else:
+                error("agreement debe ser n/a")
+        elif status in ("revisado", "decidido"):
             if (
                 not _nonempty(record["blind_reviewer_model"])
                 or not _date(record["blind_reviewer_date"])
-                or record["blind_reviewer_targets"] is None
+                or not valid_targets["blind_reviewer_targets"]
                 or not _sha(record["blind_reviewer_prompt_sha256"])
                 or record["blind_reviewer_model"] == record["generator_model"]
             ):
-                raise ValueError(f"{label}: revisión ciega incompleta")
-            agreement = (
-                "acuerdo" if set(record["generator_intended_targets"])
-                == set(record["blind_reviewer_targets"]) else "desacuerdo"
-            )
-            if record["agreement"] != agreement:
-                raise ValueError(f"{label}: agreement no coincide con las propuestas")
+                error("revisión ciega incompleta")
+            agreement = None
+            if valid_targets["generator_intended_targets"] and valid_targets["blind_reviewer_targets"]:
+                agreement = (
+                    "acuerdo" if set(record["generator_intended_targets"])
+                    == set(record["blind_reviewer_targets"]) else "desacuerdo"
+                )
+                if record["agreement"] != agreement:
+                    error("agreement no coincide con las propuestas")
             has_tie = any(record[field] is not None for field in tie_fields)
             if has_tie and (
                 agreement != "desacuerdo"
                 or not _nonempty(record["tiebreak_model"])
                 or not _date(record["tiebreak_date"])
-                or record["tiebreak_targets"] is None
+                or not valid_targets["tiebreak_targets"]
                 or not _sha(record["tiebreak_prompt_sha256"])
-                or record["tiebreak_model"] in {
-                    record["generator_model"], record["blind_reviewer_model"]
-                }
+                or record["tiebreak_model"] == record["generator_model"]
+                or record["tiebreak_model"] == record["blind_reviewer_model"]
             ):
-                raise ValueError(f"{label}: desempate incompleto o sin desacuerdo")
+                error("desempate incompleto o sin desacuerdo")
             if agreement == "desacuerdo" and not _nonempty(record["disagreement_reason"]):
-                raise ValueError(f"{label}: falta disagreement_reason")
+                error("falta disagreement_reason")
             if agreement == "acuerdo" and record["disagreement_reason"] is not None:
-                raise ValueError(f"{label}: no hay desacuerdo que justificar")
+                error("no hay desacuerdo que justificar")
             if status == "decidido" and agreement == "desacuerdo" and not has_tie:
-                raise ValueError(f"{label}: falta desempate")
+                error("falta desempate")
         if status == "decidido":
-            if record["final_targets"] is None or record["final_decision_by"] != "usuario":
-                raise ValueError(f"{label}: falta decisión final del usuario")
+            if not valid_targets["final_targets"] or record["final_decision_by"] != "usuario":
+                error("falta decisión final del usuario")
         elif record["final_targets"] is not None or record["final_decision_by"] is not None:
-            raise ValueError(f"{label}: decisión final prematura")
+            error("decisión final prematura")
         if status == "borrador" and record["disagreement_reason"] is not None:
-            raise ValueError(f"{label}: desacuerdo prematuro")
+            error("desacuerdo prematuro")
+    if errors:
+        raise ValueError("\n".join(errors))
 
 
 def merge_records(
@@ -377,7 +391,7 @@ def generation_packets(corpus: Sequence[Mapping[str, str]]) -> list[str]:
     prefix = (
         "Genera escenarios sintéticos nuevos para revisión independiente. No uses resultados "
         "del sistema. Devuelve una lista JSON con scenario_id, language, category, case_type, "
-        "profile, query_text, generator_model, generator_date y generator_intended_targets. "
+        "profile (texto no vacío), query_text, generator_model, generator_date y generator_intended_targets. "
         "Los targets deben ser IDs del corpus y no pueden estar vacíos. "
         "No redactes una respuesta al usuario. Idiomas: es, en, ru. Categorías: "
         + ", ".join(sorted(CATEGORIES))
@@ -405,6 +419,38 @@ def blind_packets(query: str, corpus: Sequence[Mapping[str, str]]) -> list[str]:
     return _pack(prefix, corpus)
 
 
+def blind_batch_packets(
+    records: Sequence[Mapping[str, Any]], corpus: Sequence[Mapping[str, str]]
+) -> list[str]:
+    if not records:
+        raise ValueError("No hay escenarios para revisar")
+    instruction = (
+        "Revisa de forma independiente cada consulta y selecciona los IDs de fragmentos "
+        "relevantes. Devuelve cada scenario_id y sus IDs propuestos.\nCONSULTAS:\n"
+    )
+    suffix = "\nFRAGMENTOS:\n" + _corpus_text(corpus) + "\n"
+    packets: list[str] = []
+    batch: list[str] = []
+    for record in records:
+        if not _nonempty(record.get("scenario_id")) or not _nonempty(record.get("query_text")):
+            raise ValueError("El escenario requiere scenario_id y query_text")
+        query = json.dumps(
+            {"scenario_id": record["scenario_id"], "query_text": record["query_text"]},
+            ensure_ascii=False, separators=(",", ":"),
+        )
+        if len(instruction + "\n".join(batch + [query]) + suffix) > MAX_PACKET:
+            if not batch:
+                raise ValueError("Una consulta y el corpus superan 60000 caracteres")
+            packets.append(instruction + "\n".join(batch) + suffix)
+            batch = []
+        if len(instruction + query + suffix) > MAX_PACKET:
+            raise ValueError("Una consulta y el corpus superan 60000 caracteres")
+        batch.append(query)
+    if batch:
+        packets.append(instruction + "\n".join(batch) + suffix)
+    return packets
+
+
 def tiebreak_packets(record: Mapping[str, Any], corpus: Sequence[Mapping[str, str]]) -> list[str]:
     if record["review_status"] != "revisado" or record["agreement"] != "desacuerdo":
         raise ValueError("El desempate requiere una revisión con desacuerdo")
@@ -428,6 +474,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     packet = sub.add_parser("packet")
     packet.add_argument("kind", choices=("generation", "blind", "tiebreak"))
     packet.add_argument("--scenario-id")
+    packet.add_argument("--all-scenarios", action="store_true")
     packet.add_argument("--output-dir", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
@@ -444,9 +491,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"Registros exportados: {export_benchmark(records, valid_ids, previous, info['sha256'], BENCHMARK)}")
         else:
             if args.kind == "generation":
-                if args.scenario_id is not None:
-                    raise ValueError("generation no acepta scenario-id")
+                if args.scenario_id is not None or args.all_scenarios:
+                    raise ValueError("generation no acepta selección de escenarios")
                 packets = generation_packets(corpus)
+            elif args.all_scenarios:
+                if args.kind != "blind" or args.scenario_id is not None:
+                    raise ValueError("--all-scenarios es solo para blind sin scenario-id")
+                packets = blind_batch_packets(records, corpus)
             else:
                 matches = [item for item in records if item["scenario_id"] == args.scenario_id]
                 if len(matches) != 1:
@@ -460,7 +511,10 @@ def main(argv: Sequence[str] | None = None) -> int:
                     out.write(text)
                 print(f"{path}: SHA-256 {hashlib.sha256(text.encode('utf-8')).hexdigest()}")
             if len(packets) > 1:
-                print("Corpus dividido por fuente: deben utilizarse todos los paquetes.")
+                if args.all_scenarios:
+                    print("Consultas divididas por escenario: deben utilizarse todos los paquetes.")
+                else:
+                    print("Corpus dividido por fuente: deben utilizarse todos los paquetes.")
                 joined = "".join(packets).encode("utf-8")
                 print(f"SHA-256 de paquetes concatenados en orden: {hashlib.sha256(joined).hexdigest()}")
     except (OSError, ValueError, KeyError) as exc:

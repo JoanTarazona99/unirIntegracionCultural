@@ -78,6 +78,7 @@ Se importa una lista JSON de objetos; los registros nuevos necesitan
 `generator_prompt_sha256`. El usuario añade el hash del paquete exacto a la
 respuesta del generador antes de importarla. Las fechas usan `AAAA-MM-DD` y
 los hashes son SHA-256 hexadecimales en minúsculas.
+El campo `profile` es texto sintético no vacío.
 
 Una actualización identifica el registro mediante `scenario_id` y añade los
 campos de la etapa: `blind_reviewer_model`, `blind_reviewer_date`,
@@ -97,6 +98,7 @@ venv311\Scripts\python.exe backend\eval\b28.py validate
 venv311\Scripts\python.exe backend\eval\b28.py packet generation --output-dir <directorio-nuevo>
 venv311\Scripts\python.exe backend\eval\b28.py import <respuesta.json>
 venv311\Scripts\python.exe backend\eval\b28.py packet blind --scenario-id <id> --output-dir <directorio-nuevo>
+venv311\Scripts\python.exe backend\eval\b28.py packet blind --all-scenarios --output-dir <directorio-nuevo>
 venv311\Scripts\python.exe backend\eval\b28.py packet tiebreak --scenario-id <id> --output-dir <directorio-nuevo>
 venv311\Scripts\python.exe backend\eval\b28.py export
 ```

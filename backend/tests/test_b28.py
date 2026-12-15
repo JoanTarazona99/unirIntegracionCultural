@@ -20,7 +20,7 @@ def draft(index=0):
         "language": ("es", "en", "ru")[index % 3],
         "category": sorted(b28.CATEGORIES)[index % len(b28.CATEGORIES)],
         "case_type": "normal",
-        "profile": {},
+        "profile": "fixture",
         "query_text": f"placeholder-{index}",
         "generator_model": "fixture-generator",
         "generator_date": "2026-01-01",
@@ -74,6 +74,7 @@ def test_snapshot_rejects_modified_bytes(tmp_path):
         ("category", "not-a-category", "categoría"),
         ("case_type", "negativo", "case_type"),
         ("profile", [], "profile"),
+        ("profile", "   ", "profile"),
         ("generator_intended_targets", ["missing::0"], "IDs"),
         ("generator_intended_targets", [], "IDs"),
         ("generator_date", "2026-02-30", "fecha"),
@@ -97,6 +98,29 @@ def test_validator_checks_normalized_queries_and_ids():
         duplicate = draft(1)
         duplicate["query_text"] = draft()["query_text"].upper()
         b28.validate_records([draft(), duplicate], IDS, set())
+
+
+def test_validator_collects_errors_across_records():
+    first, second = draft(), draft(1)
+    first.update({"profile": "", "generator_intended_targets": ["missing::0"]})
+    second.update({"profile": "", "query_text": first["query_text"]})
+    with pytest.raises(ValueError) as exc:
+        b28.validate_records([first, second], IDS, set())
+    message = str(exc.value)
+    assert "fixture-0" in message and "fixture-1" in message
+    assert message.count("profile") == 2
+    assert "generator_intended_targets" in message and "query_text duplicado" in message
+
+
+def test_validator_reports_missing_fields_and_other_errors():
+    record = draft()
+    del record["profile"]
+    record["generator_intended_targets"] = ["missing::0"]
+    with pytest.raises(ValueError) as exc:
+        b28.validate_records([record], IDS, set())
+    message = str(exc.value)
+    assert "campos ausentes" in message
+    assert "profile" in message and "generator_intended_targets" in message
 
 
 def test_validator_rejects_queries_from_both_existing_sets():
@@ -183,6 +207,28 @@ def test_packet_split_is_by_source_and_preserves_every_fragment():
     assert len(packets) == 2
     assert all(len(packet) <= b28.MAX_PACKET for packet in packets)
     assert all(sum(item["id"] in packet for packet in packets) == 1 for item in corpus)
+
+
+def test_blind_batch_has_only_queries_and_complete_corpus():
+    corpus, _ = b28.load_snapshot()
+    records = [draft(i) for i in range(30)]
+    packets = b28.blind_batch_packets(records, corpus)
+    assert len(packets) == 1 and len(packets[0]) <= b28.MAX_PACKET
+    prefix, serialized = packets[0].split("\nFRAGMENTOS:\n", 1)
+    queries = prefix.split("\nCONSULTAS:\n", 1)[1]
+    assert [json.loads(line) for line in queries.splitlines()] == [
+        {"scenario_id": r["scenario_id"], "query_text": r["query_text"]} for r in records
+    ]
+    assert [json.loads(line) for line in serialized.splitlines()] == corpus
+    assert all(field not in prefix for field in ("generator_intended_targets", "category", "case_type", "profile"))
+
+
+def test_blind_batch_splits_by_scenario():
+    corpus = [{"id": "fixture::0", "source": "fixture", "title": "x", "content": "x" * 59000}]
+    records = [dict(draft(i), query_text=f"{i}:" + "q" * 600) for i in range(3)]
+    packets = b28.blind_batch_packets(records, corpus)
+    assert len(packets) == 3 and all(len(packet) <= b28.MAX_PACKET for packet in packets)
+    assert all(packet.count('"id":"fixture::0"') == 1 for packet in packets)
 
 
 def test_tiebreak_requires_disagreement_and_exposes_only_proposals():
