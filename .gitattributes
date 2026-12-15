@@ -5,3 +5,7 @@ data/eval/benchmark_extended_reviewed_114.manifest.json text eol=crlf
 data/eval/benchmark_extended_reviewed_114_diagnostics.json text eol=crlf
 data/eval/benchmark_extended.jsonl text eol=lf
 data/eval/benchmark_extended_reviewed_114_b3.jsonl text eol=lf
+data/eval/b28/corpus_snapshot.jsonl text eol=lf
+data/eval/b28/corpus_snapshot.manifest.json text eol=lf
+data/eval/b28/b28_scenarios.jsonl text eol=lf
+data/eval/b28/b28_scenarios.template.jsonl text eol=lf
