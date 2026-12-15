@@ -36,7 +36,8 @@ FIELDS = (
     "generator_model", "generator_date", "generator_intended_targets",
     "blind_reviewer_model", "blind_reviewer_date", "blind_reviewer_targets",
     "tiebreak_model", "tiebreak_date", "tiebreak_targets", "agreement",
-    "final_targets", "final_decision_by", "disagreement_reason", "source",
+    "final_targets", "final_decision_by", "final_decision_date",
+    "disagreement_reason", "source",
     "review_status", "generator_prompt_sha256", "blind_reviewer_prompt_sha256",
     "tiebreak_prompt_sha256", "tiebreak_reason",
 )
@@ -140,11 +141,12 @@ def validate_records(
         if not isinstance(record, Mapping):
             errors.append(f"{label}: se requiere un objeto")
             continue
-        if set(record) == set(FIELDS) - {"tiebreak_reason"}:
-            record = {**record, "tiebreak_reason": None}
-        elif set(record) != set(FIELDS):
+        missing_fields = set(FIELDS) - set(record)
+        unknown_fields = set(record) - set(FIELDS)
+        legacy_optional = {"tiebreak_reason", "final_decision_date"}
+        if unknown_fields or not missing_fields <= legacy_optional:
             errors.append(f"{label}: campos ausentes o no admitidos")
-            record = {field: record.get(field) for field in FIELDS}
+        record = {**{field: None for field in FIELDS}, **record}
         if _nonempty(record["scenario_id"]):
             label = f"{label} ({record['scenario_id']})"
         def error(message: str) -> None:
@@ -254,6 +256,11 @@ def validate_records(
                 error("falta decisión final del usuario")
         elif record["final_targets"] is not None or record["final_decision_by"] is not None:
             error("decisión final prematura")
+        if status == "decidido":
+            if not _date(record["final_decision_date"]):
+                error("falta fecha de decisión final válida")
+        elif record["final_decision_date"] is not None:
+            error("fecha de decisión prematura")
         if status == "borrador" and record["disagreement_reason"] is not None:
             error("desacuerdo prematuro")
     if errors:
@@ -272,6 +279,7 @@ def merge_records(
     validate_records(records, valid_ids, previous_queries)
     for record in records:
         record.setdefault("tiebreak_reason", None)
+        record.setdefault("final_decision_date", None)
     by_id = {record["scenario_id"]: record for record in records}
     incoming_ids = set()
     for update in incoming:

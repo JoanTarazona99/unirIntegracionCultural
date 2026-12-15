@@ -43,6 +43,7 @@ def decided(index=0):
         "agreement": "acuerdo",
         "final_targets": ["fixture::0"],
         "final_decision_by": "usuario",
+        "final_decision_date": "2026-01-03",
         "review_status": "decidido",
     })
     return record
@@ -160,11 +161,30 @@ def test_validation_demands_independent_review_and_tiebreak():
     b28.validate_records([record], IDS, set())
 
 
+def test_final_decision_date_and_user_selected_targets_are_validated():
+    record = decided()
+    record.update({
+        "blind_reviewer_targets": ["fixture::1"], "agreement": "desacuerdo",
+        "tiebreak_model": "fixture-tiebreak", "tiebreak_date": "2026-01-02",
+        "tiebreak_targets": ["fixture::0"], "tiebreak_prompt_sha256": PROMPT_HASH,
+        "tiebreak_reason": "fixture",
+        "final_targets": ["fixture::1"], "final_decision_date": "2026-12-15",
+    })
+    b28.validate_records([record], IDS, set())
+    record["final_decision_date"] = "2026-02-30"
+    with pytest.raises(ValueError, match="fecha de decisión"):
+        b28.validate_records([record], IDS, set())
+    record["final_decision_date"] = None
+    with pytest.raises(ValueError, match="fecha de decisión"):
+        b28.validate_records([record], IDS, set())
+
+
 def test_reviewed_disagreement_does_not_require_a_tiebreak_or_reason():
     record = decided()
     record.update({
         "blind_reviewer_targets": ["fixture::1"], "agreement": "desacuerdo",
         "review_status": "revisado", "final_targets": None, "final_decision_by": None,
+        "final_decision_date": None,
     })
     b28.validate_records([record], IDS, set())
     record["review_status"] = "borrador"
@@ -177,6 +197,7 @@ def test_tiebreak_reason_requires_complete_tiebreak_and_nonempty_text():
     record.update({
         "blind_reviewer_targets": ["fixture::1"], "agreement": "desacuerdo",
         "review_status": "revisado", "final_targets": None, "final_decision_by": None,
+        "final_decision_date": None,
     })
     record["tiebreak_reason"] = "fixture"
     with pytest.raises(ValueError, match="desempate incompleto"):
@@ -199,6 +220,7 @@ def test_import_migrates_legacy_records_and_preserves_review(tmp_path):
         "review_status": "revisado", "final_targets": None, "final_decision_by": None,
     })
     del record["tiebreak_reason"]
+    del record["final_decision_date"]
     master, response = tmp_path / "master.jsonl", tmp_path / "response.json"
     master.write_text(b28._jsonl([record]), encoding="utf-8", newline="\n")
     update = {
@@ -209,7 +231,7 @@ def test_import_migrates_legacy_records_and_preserves_review(tmp_path):
     response.write_text(json.dumps([update]), encoding="utf-8", newline="\n")
     assert b28.import_json(response, master, IDS, set()) == 1
     result, = b28._read_jsonl(master)
-    assert result == {**record, **update}
+    assert result == {**record, "tiebreak_reason": None, "final_decision_date": None, **update}
     assert result["review_status"] == "revisado" and result["final_targets"] is None
 
 
