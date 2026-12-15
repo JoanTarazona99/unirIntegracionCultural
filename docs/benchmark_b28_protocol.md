@@ -86,8 +86,9 @@ campos de la etapa: `blind_reviewer_model`, `blind_reviewer_date`,
 `review_status="revisado"`, tanto si hay acuerdo como si no. En un desacuerdo
 revisado, el desempate y el motivo pueden permanecer pendientes. Para decidir
 un desacuerdo se requiere o bien un motivo escrito por el usuario en
-`disagreement_reason`, o bien los cuatro campos `tiebreak_model`,
-`tiebreak_date`, `tiebreak_targets` y `tiebreak_prompt_sha256`. Para decidir,
+`disagreement_reason`, o bien los cinco campos `tiebreak_model`,
+`tiebreak_date`, `tiebreak_targets`, `tiebreak_prompt_sha256` y
+`tiebreak_reason` (motivo del modelo, distinto del motivo del usuario). Para decidir,
 se añaden `final_targets`,
 `final_decision_by="usuario"` y `review_status="decidido"`. Los targets son
 listas no vacías de IDs únicos de la instantánea. Los modelos de las etapas
@@ -118,6 +119,17 @@ de `metadata`, que el cargador conserva, y marca los registros como no elegibles
 para métricas oficiales. No ejecuta el recuperador.
 El paquete conjunto de desempate incluye solo desacuerdos revisados, ordenados
 por `scenario_id`, y alterna las propuestas A/B entre generador y revisor.
+
+## Contradicciones detectadas en el corpus
+
+Observaciones comunicadas por Grok 4.7 durante el desempate; son alegaciones
+pendientes de comprobación, no hechos verificados ni decisiones finales:
+
+- **S21:** МВД::2 dice máximo 20 h semanales durante clases; ГУВМ::2 dice que se puede trabajar sin patente solo en la propia universidad o en vacaciones.
+- **S30:** El plazo de antelación (20 días frente a 1 mes) y el lugar de trámite (universidad frente a МФЦ) no coinciden entre ГУВМ::1 y МВД::1.
+- **S18:** Toque de queda 23:00-07:00 (FAQ::2) frente a 23:00-06:00 (КубГУ::1). Costo 150-300 (FAQ::2) frente a 200-300 (КубГУ::1).
+- **S19:** FAQ::4 tiene los niveles del ТРКИ mal etiquetados.
+- **S16:** FAQ::3 (póliza de pago, 5000-8000 руб.) contradice a МФЦ::1 (ОМС gratis, 1 día).
 
 ## Congelación
 

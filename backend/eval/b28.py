@@ -38,7 +38,7 @@ FIELDS = (
     "tiebreak_model", "tiebreak_date", "tiebreak_targets", "agreement",
     "final_targets", "final_decision_by", "disagreement_reason", "source",
     "review_status", "generator_prompt_sha256", "blind_reviewer_prompt_sha256",
-    "tiebreak_prompt_sha256",
+    "tiebreak_prompt_sha256", "tiebreak_reason",
 )
 MAX_PACKET = 60_000
 TARGETS = (
@@ -140,7 +140,9 @@ def validate_records(
         if not isinstance(record, Mapping):
             errors.append(f"{label}: se requiere un objeto")
             continue
-        if set(record) != set(FIELDS):
+        if set(record) == set(FIELDS) - {"tiebreak_reason"}:
+            record = {**record, "tiebreak_reason": None}
+        elif set(record) != set(FIELDS):
             errors.append(f"{label}: campos ausentes o no admitidos")
             record = {field: record.get(field) for field in FIELDS}
         if _nonempty(record["scenario_id"]):
@@ -203,7 +205,7 @@ def validate_records(
         )
         tie_fields = (
             "tiebreak_model", "tiebreak_date", "tiebreak_targets",
-            "tiebreak_prompt_sha256",
+            "tiebreak_prompt_sha256", "tiebreak_reason",
         )
         if status == "borrador":
             if any(record[field] is not None for field in blind_fields + tie_fields):
@@ -234,6 +236,7 @@ def validate_records(
                 or not _date(record["tiebreak_date"])
                 or not valid_targets["tiebreak_targets"]
                 or not _sha(record["tiebreak_prompt_sha256"])
+                or not _nonempty(record["tiebreak_reason"])
                 or record["tiebreak_model"] == record["generator_model"]
                 or record["tiebreak_model"] == record["blind_reviewer_model"]
             ):
@@ -267,6 +270,8 @@ def merge_records(
         raise ValueError("La respuesta debe ser una lista JSON no vacía de objetos")
     records = [dict(record) for record in existing]
     validate_records(records, valid_ids, previous_queries)
+    for record in records:
+        record.setdefault("tiebreak_reason", None)
     by_id = {record["scenario_id"]: record for record in records}
     incoming_ids = set()
     for update in incoming:

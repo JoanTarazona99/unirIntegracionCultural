@@ -155,6 +155,7 @@ def test_validation_demands_independent_review_and_tiebreak():
         "tiebreak_date": "2026-01-03",
         "tiebreak_targets": ["fixture::1"],
         "tiebreak_prompt_sha256": PROMPT_HASH,
+        "tiebreak_reason": "fixture",
     })
     b28.validate_records([record], IDS, set())
 
@@ -169,6 +170,47 @@ def test_reviewed_disagreement_does_not_require_a_tiebreak_or_reason():
     record["review_status"] = "borrador"
     with pytest.raises(ValueError, match="borrador no puede contener revisión"):
         b28.validate_records([record], IDS, set())
+
+
+def test_tiebreak_reason_requires_complete_tiebreak_and_nonempty_text():
+    record = decided()
+    record.update({
+        "blind_reviewer_targets": ["fixture::1"], "agreement": "desacuerdo",
+        "review_status": "revisado", "final_targets": None, "final_decision_by": None,
+    })
+    record["tiebreak_reason"] = "fixture"
+    with pytest.raises(ValueError, match="desempate incompleto"):
+        b28.validate_records([record], IDS, set())
+    record.update({
+        "tiebreak_model": "fixture-tiebreak", "tiebreak_date": "2026-01-03",
+        "tiebreak_targets": ["fixture::1"], "tiebreak_prompt_sha256": PROMPT_HASH,
+        "tiebreak_reason": "  ",
+    })
+    with pytest.raises(ValueError, match="desempate incompleto"):
+        b28.validate_records([record], IDS, set())
+    record["tiebreak_reason"] = "fixture"
+    b28.validate_records([record], IDS, set())
+
+
+def test_import_migrates_legacy_records_and_preserves_review(tmp_path):
+    record = decided()
+    record.update({
+        "blind_reviewer_targets": ["fixture::1"], "agreement": "desacuerdo",
+        "review_status": "revisado", "final_targets": None, "final_decision_by": None,
+    })
+    del record["tiebreak_reason"]
+    master, response = tmp_path / "master.jsonl", tmp_path / "response.json"
+    master.write_text(b28._jsonl([record]), encoding="utf-8", newline="\n")
+    update = {
+        "scenario_id": record["scenario_id"], "tiebreak_model": "fixture-tiebreak",
+        "tiebreak_date": "2026-01-03", "tiebreak_targets": ["fixture::1"],
+        "tiebreak_prompt_sha256": PROMPT_HASH, "tiebreak_reason": "fixture",
+    }
+    response.write_text(json.dumps([update]), encoding="utf-8", newline="\n")
+    assert b28.import_json(response, master, IDS, set()) == 1
+    result, = b28._read_jsonl(master)
+    assert result == {**record, **update}
+    assert result["review_status"] == "revisado" and result["final_targets"] is None
 
 
 def test_export_loads_with_real_benchmark_loader(tmp_path):
