@@ -1,7 +1,7 @@
 # Estado del proyecto y lista de tareas
 
 
-Actualizado: 2026-12-14 (decimoquinta versión). Documento de continuidad: resume lo verificado y lo pendiente. No sustituye al código ni a los tests.
+Actualizado: 2026-12-15 (decimosexta versión). Documento de continuidad: resume lo verificado y lo pendiente. No sustituye al código ni a los tests.
 
 
 ## Alcance de la propuesta (módulo de recomendaciones procedimentales)
@@ -734,6 +734,32 @@ La siguiente información procede de una investigación de fuentes públicas rea
 La imagen b26b-candidate conserva el texto anterior de las notas; B26c no se ha validado en contenedor y requeriría reconstruir la imagen. La revalidación queda para la promoción de la imagen (B25 pendiente).
 
 
+## B26d: respuesta de la oficina de migración
+
+
+Texto recibido el 2026-12-15 como respuesta del Departamento de Relaciones Internacionales de КубГУ, en español, sin base normativa explícita ni firma individual. Su forma sugiere elaboración o traducción con apoyo de una herramienta; no se pudo confirmar quién lo redactó.
+
+
+### Contenido de la respuesta
+
+
+- Las exenciones valen para estudiantes porque КубГУ las lista. La lista de КубГУ omite Uzbekistán, cuyo plazo es de 15 días.
+- Para Ucrania corresponde el plazo general de siete días laborables, porque el acuerdo de 1997 dejó de aplicarse el 1 de enero de 2023.
+- El plazo de exención se aplica «en lugar de», no «además de» los siete días laborables; según la respuesta, pasados los días de exención se dispone de siete días laborables. La parte receptora presenta el aviso: la universidad en residencia y el arrendador en alquiler; el estudiante lo presenta solo en los casos previstos por la ley.
+
+
+### Contraste y decisión
+
+
+Según una investigación de fuentes públicas realizada el 2026-12-15 con un asistente de búsqueda, sin revisión jurídica, se confirma el plazo general para Ucrania. La misma fuente secundaria, una noticia de un despacho que cita un comunicado del Ministerio de Exteriores, señala que los 90 días nunca eximieron a los ucranianos. También se confirma el plazo de 15 días para Uzbekistán y la entrada en vigor del acuerdo el 2022-06-04.
+
+
+La aplicabilidad a estudiantes de las exenciones de la UEE sigue sin resolverse: la respuesta se apoya en la propia lista de КубГУ y el artículo 97.6 del Tratado se refiere a quien llega a trabajar. La regla de siete días tras el plazo que cita la respuesta corresponde al apartado 4.1 del artículo 20 de la Ley 109-FZ, sobre especialistas altamente cualificados, y no está establecida para las exenciones por tratado; no se usa en las notas.
+
+
+Decisión del autor: Ucrania queda fuera de la aplicación de la exención, sin nota de exención y con el plazo general. No se elimina del código: _exemptions descarta toda la frase si alguna de las formas rusas de los países que nombra no figura entre los nombres de COUNTRIES, por lo que eliminar Ucrania impediría analizar la frase fuente completa. La nota de Ucrania y la frase de plazos permanecen como están.
+
+
 ## Límites conocidos
 
 
@@ -785,14 +811,16 @@ La imagen b26b-candidate conserva el texto anterior de las notas; B26c no se ha 
 46. El alcance es cerrado: seis países normalizados y dos tipos de vivienda; desde B26c Ucrania no genera nota de exención. Las notas se adjuntan al primer paso del primer fragmento admitido. Solo el fragmento КубГУ contiene ambas secciones.
 47. Los escenarios 7b, 8b y 8c se aprobaron en el contenedor B25-2 con b26b-candidate; la imagen histórica b16-candidate no incluye B26b.
 48. La nota depende del perfil (country y housing_type); el texto de la consulta no la activa: una consulta que dice «si alquilo un piso» sin housing_type no recibe nota de vivienda.
-49. En el primer paso conviven el plazo genérico de siete días laborables y la nota de exención de 30 días. B26c añadió una frase fija que dice que la exención se aplica en lugar del plazo general y un aviso de confirmación; la decisión queda resuelta provisionalmente, sujeta a validación jurídica en B26d.
+49. En el primer paso conviven el plazo genérico de siete días laborables y la nota de exención de 30 días. B26c añadió una frase fija que dice que la exención se aplica en lugar del plazo general y un aviso de confirmación; la respuesta recibida en B26d respalda esa relación sin citar base normativa.
 50. Los escenarios son sintéticos, sin traducción real, chat ni /api/search; no constituyen una referencia independiente.
 51. El criterio original de los escenarios 7 y 8 no lee applicable_notes y no puede aprobar con los campos devueltos por B26b; para comprobar las notas se usan los criterios de 7b, 8b y 8c.
-52. La frase «en lugar de» no está validada jurídicamente; queda pendiente de confirmación con la oficina de migración de КубГУ.
-53. La nota de exención de Ucrania está desactivada por fuentes en conflicto.
+52. La frase «en lugar de» cuenta con el respaldo de la respuesta de la oficina de migración de КубГУ, que no cita base normativa; no está validada jurídicamente.
+53. Por decisión del autor, Ucrania queda sin nota de exención: la respuesta de la oficina y el contraste de fuentes indican que corresponde el plazo general de siete días laborables.
 54. La aplicabilidad a estudiantes de la exención de 30 días de la UEE (artículo 97.6) no está confirmada.
 55. El corpus puede quedar desfasado: según la investigación de fuentes públicas del 2026-12-14, el régimen «Amina» rige desde el 1 de septiembre de 2026 en Moscú y su región; no consta para Krasnodar.
 56. b26b-candidate conserva el texto anterior de las notas; B26c no está validado en contenedor.
+57. Uzbekistán (15 días) no figura en la fuente de КубГУ y no genera nota.
+58. original_text de la nota de exención incluye la frase fuente con los 90 días de Ucrania, ya desactualizados; ninguna interfaz lo muestra.
 
 
 ## Tareas pendientes
@@ -825,9 +853,9 @@ La imagen b26b-candidate conserva el texto anterior de las notas; B26c no se ha 
 - B25: HECHO para la construcción y validación aislada de b26b-candidate. Sigue pendiente decidir y ejecutar la promoción a imagen de la demo (etiqueta que usa docker-compose.demo.yml), con reconstrucción y revalidación para incluir B26c, conservando el volumen unirintegracioncultural_demo_feedback (límite 30); requiere autorización.
 - B26: diagnóstico HECHO (ver B26 y B27): identificó la extracción de secciones y los límites de perfil.
 - B26a: HECHO: la propuesta B26b aprobada por el autor (selección condicional por ciudadanía y vivienda).
-- B26b: HECHO (6f39faa): notas condicionales, alias cerrados y localización por plantilla. Los escenarios 7b, 8b y 8c se aprobaron en contenedor en B25-2. La relación de plazos se resolvió provisionalmente en B26c, sujeta a B26d (límite 49).
+- B26b: HECHO (6f39faa): notas condicionales, alias cerrados y localización por plantilla. Los escenarios 7b, 8b y 8c se aprobaron en contenedor en B25-2. B26d recibió una respuesta que respalda la relación de plazos sin citar base normativa (límite 49).
 - B26c: HECHO (b8d4c9d): aclaración de plazos y aviso, con la nota de Ucrania desactivada.
-- B26d: validar con la oficina de migración de КубГУ si los plazos de 30, 15 y 90 días valen para estudiantes, cuál es el plazo para ucranianos y si «en lugar de» es correcto; reactivar Ucrania o ajustar la frase según la respuesta.
+- B26d: respuesta recibida. Pendiente solo la aplicabilidad a estudiantes de las exenciones de la UEE, sin base normativa confirmada; se mantienen la nota de Ucrania desactivada y la frase de plazos.
 - B27: HECHO: B25-2 comprobó la pregunta de aclaración del escenario 20 en una nueva ejecución; no afirma gratuidad. La respuesta histórica de Etapa 7 sigue sin recuperarse (límite 43).
 - B28: ampliar la etapa 7 hasta 30 escenarios con consultas reales de estudiantes y esperados revisados por una persona distinta de quien escribió el sistema (límites 29 y 38).
 
@@ -857,7 +885,7 @@ La imagen b26b-candidate conserva el texto anterior de las notas; B26c no se ha 
 ## Orden propuesto
 
 
-1. B26a, B26b y B26c: HECHOS. B25-2 aprobó 7b, 8b y 8c; la relación de plazos está resuelta provisionalmente por B26c y sujeta a validación en B26d.
+1. B26a, B26b y B26c: HECHOS. B25-2 aprobó 7b, 8b y 8c; B26d recibió respuesta y queda pendiente la aplicabilidad a estudiantes de las exenciones de la UEE.
 2. B28: ampliar la etapa 7 con consultas reales y esperados independientes (límites 29 y 38).
 3. Promoción de la imagen con reconstrucción y revalidación de B26c (B25) y B24, para que la demo refleje los cambios; después B23, M10, B19, B20 y B18 para МВД РФ::0 y МФЦ::0.
 4. B17h, B17l y B17m según lo que muestren los escenarios.
