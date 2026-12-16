@@ -121,6 +121,19 @@ para métricas oficiales. No ejecuta el recuperador.
 El paquete conjunto de desempate incluye solo desacuerdos revisados, ordenados
 por `scenario_id`, y alterna las propuestas A/B entre generador y revisor.
 
+Tras una evaluación autorizada, `backend/eval/b28_postprocess.py` procesa el
+informe JSON guardado, sin ejecutar recuperación. Exige `B28_COMMIT` con el
+hash completo, un informe con corte de al menos 10 y métodos completados;
+verifica los hashes y el registro antes de escribir en un directorio nuevo
+fuera de `data/eval/b28`. Ejemplo:
+
+```powershell
+venv311\Scripts\python.exe backend\eval\b28_postprocess.py --results-dir <resultados> --output-dir <directorio-nuevo>
+```
+
+La salida contiene JSON, CSV y Markdown exploratorios; «ausente» significa
+que el destino no aparece en el ranking guardado, no en todo el corpus.
+
 ## Contradicciones detectadas en el corpus
 
 Observaciones comunicadas por Grok 4.7 durante el desempate y comprobadas contra
