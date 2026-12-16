@@ -4,10 +4,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import shutil
+import subprocess
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+
+import pytest
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -47,6 +51,76 @@ def _load_jsonl(path: Path) -> list[dict[str, Any]]:
 
 def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+@pytest.mark.parametrize(
+    ("relative_path", "manifest_name", "hash_keys", "eol"),
+    [
+        ("benchmark.jsonl", "benchmark.manifest.json", ("sha256",), "crlf"),
+        (
+            "benchmark_extended_review_template.jsonl",
+            "benchmark_extended_reviewed_114.manifest.json",
+            ("source_template_sha256",), "crlf",
+        ),
+        (
+            "benchmark_extended_reviewed_114.jsonl",
+            "benchmark_extended_reviewed_114.manifest.json", ("sha256",), "crlf",
+        ),
+        (
+            "benchmark_extended_reviewed_114.manifest.json",
+            "benchmark_extended_reviewed_114_b3.manifest.json",
+            ("source_inputs", "reviewed_manifest", "sha256"), "crlf",
+        ),
+        (
+            "benchmark_extended_reviewed_114_diagnostics.json",
+            "benchmark_extended_reviewed_114_b3.manifest.json",
+            ("source_inputs", "reviewed_diagnostics", "sha256"), "crlf",
+        ),
+        (
+            "benchmark_extended.jsonl",
+            "benchmark_extended.manifest.json", ("sha256",), "lf",
+        ),
+        (
+            "benchmark_extended_reviewed_114_b3.jsonl",
+            "benchmark_extended_reviewed_114_b3.manifest.json", ("sha256",), "lf",
+        ),
+        (
+            "b28/corpus_snapshot.jsonl",
+            "b28/corpus_snapshot.manifest.json", ("sha256",), "lf",
+        ),
+    ],
+    ids=[
+        "benchmark-crlf", "review-template-crlf", "reviewed-114-crlf",
+        "reviewed-manifest-crlf", "reviewed-diagnostics-crlf", "extended-lf",
+        "b3-lf", "b28-snapshot-lf",
+    ],
+)
+def test_checkout_bytes_match_manifest_and_eol(
+    relative_path: str, manifest_name: str, hash_keys: tuple[str, ...], eol: str
+) -> None:
+    git = shutil.which("git")
+    if git is None:
+        pytest.skip("Git no está disponible: no se puede comprobar el EOL del checkout")
+    path = ROOT / "data" / "eval" / relative_path
+    git_path = path.relative_to(ROOT).as_posix()
+    result = subprocess.run(
+        [git, "ls-files", "--eol", "--", git_path],
+        cwd=ROOT, capture_output=True, text=True, check=False,
+    )
+    assert result.returncode == 0, f"{git_path}: git ls-files falló: {result.stderr}"
+    lines = result.stdout.splitlines()
+    assert len(lines) == 1, f"{git_path}: se esperaba una única entrada Git: {result.stdout!r}"
+    columns = lines[0].split("\t", 1)[0].strip().split(None, 2)
+    assert len(columns) == 3, f"{git_path}: salida EOL no reconocida: {lines[0]!r}"
+    assert columns[1] == f"w/{eol}", f"{git_path}: EOL del árbol incorrecto: {lines[0]}"
+    assert columns[2] == f"attr/text eol={eol}", f"{git_path}: atributo EOL incorrecto: {lines[0]}"
+    declared = json.loads((ROOT / "data" / "eval" / manifest_name).read_text(encoding="utf-8"))
+    for key in hash_keys:
+        declared = declared[key]
+    actual = _sha256(path)
+    assert actual == declared, (
+        f"{git_path}: SHA-256 de bytes tras checkout {actual} != manifiesto {declared}"
+    )
 
 
 def _is_exportable(record: dict[str, Any], active_fragments: set[str]) -> bool:

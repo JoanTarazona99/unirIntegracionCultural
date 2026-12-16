@@ -775,6 +775,8 @@ Las cuatro pruebas de hash pasaron en Windows (4 de 4). La suite offline complet
 
 Dos clones temporales con core.autocrlf=false y true reprodujeron los siete archivos byte a byte y pasaron las cuatro pruebas en cada clon. Ambas simulaciones se ejecutaron en Windows, no en Linux. El CI de tests.yml usa Ubuntu pero no ejecuta estas cuatro pruebas.
 
+Los manifiestos de estos artefactos identifican los bytes del árbol de trabajo después del checkout. Con `text eol=crlf`, Git almacena el blob normalizado en LF y reconstruye CRLF al extraerlo; por ello el SHA-256 del blob puede diferir del declarado sin incumplir la integridad. El invariante es «SHA-256 de bytes tras checkout = manifiesto». Se verificó en Windows con `core.autocrlf=false`, `true` e `input`. La declaración `077c8dc6…` del manifiesto `benchmark_extended_review_manifest.json` corresponde a la plantilla inicial pendiente (132 registros), no a la revisión actual. Linux no se ha probado.
+
 
 B23b queda pendiente: fijar newline en los escritores y regenerar los manifiestos en LF sería una solución más uniforme a largo plazo, pero cambia artefactos de procedencia y requiere un exportador reproducible. Los resultados históricos de data/eval/results registran los hashes de benchmark.jsonl en CRLF; benchmark_extended_reviewed_114_b3.jsonl en LF; benchmark_extended_reviewed_114.jsonl, su manifiesto y sus diagnósticos en CRLF; y benchmark_extended.jsonl en LF. No deben regenerarse.
 
