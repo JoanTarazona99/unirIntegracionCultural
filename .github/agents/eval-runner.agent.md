@@ -45,8 +45,10 @@ Continue only if:
 
 - the repository root is:
   `C:\xampp\htdocs\proyectos\unirIntegracionCultural`;
-- the branch is:
-  `feature/neural-retrieval-evaluation`;
+- the branch is `feature/neural-retrieval-evaluation`, or, only for the
+  separately approved new 60-case multilingual evaluation, the branch is
+  `main` and HEAD exactly matches a full commit SHA separately approved
+  in advance and recorded in its preflight;
 - the branch name does not start with `agents/`.
 
 If you are in an `agents/...` worktree:
@@ -59,7 +61,9 @@ If you are in an `agents/...` worktree:
 
 # Benchmark classes
 
-There are two benchmark classes.
+The existing benchmark classes are described below. The separately approved
+new 60-case multilingual evaluation is distinct from both and from B28; it
+does not reopen B29-c.
 
 ## Original baseline benchmark
 
@@ -159,15 +163,31 @@ Before any neural run:
 - set offline environment variables when supported;
 - use local cached model snapshots only;
 - run the approved offline probe if available;
-- record runtime versions and snapshot commits;
+- record runtime versions and snapshot commits.
+
+For all neural evaluations except the separately approved new 60-case
+multilingual evaluation:
+
 - count network attempts;
 - abort immediately if any network attempt occurs.
 
-A successful probe must demonstrate:
+A successful probe for those evaluations must demonstrate:
 
 ```text
 network_attempts=0
 ```
+
+For the separately approved new 60-case multilingual evaluation only:
+
+- the Windows host may remain connected;
+- use only the verified local corpus and model snapshot, and set offline
+  environment variables;
+- do not download, use external search or remote APIs, or transmit data;
+- abort immediately if a remote operation or download is detected;
+- record the network controls and measurements actually verified. If attempts
+  were not measured at the system level, report
+  `no verificado a nivel del sistema` and do not declare `network_attempts=0`;
+- offline flags are not proof of network isolation.
 
 Do not:
 
@@ -235,7 +255,10 @@ Required sequence:
 2. Run a minimal offline preflight.
 3. Load benchmark and corpus in memory.
 4. Execute all requested methods in one controlled process.
-5. Verify completion, method activation, trace count, zero fallback, zero network attempts, and output invariants.
+5. Verify completion, method activation, trace count, zero fallback, network
+   evidence, and output invariants. Require zero network attempts except for
+   the separately approved new 60-case multilingual evaluation, for which the
+   network-reporting rules above apply.
 6. For the 114-query exploratory set, verify:
    - 5 methods;
    - 114 queries per method;
