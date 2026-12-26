@@ -784,6 +784,12 @@ B23b queda pendiente: fijar newline en los escritores y regenerar los manifiesto
 Nota operativa: tras convertir terminaciones, git status puede mostrar M aunque git diff esté vacío; puede requerirse git update-index --refresh para refrescar el índice, comprobando su salida y el estado. En B23 el comando devolvió needs update y código 1; tras consultar el estado, el índice quedó actualizado y los archivos dejaron de aparecer como M. La opción --no-optional-locks es global: git --no-optional-locks status.
 
 
+## B28-i/j: análisis exploratorio léxico
+
+Se ejecutaron B28-i y B28-j sobre `e1f9ead`; los resultados son exploratorios,
+no oficiales. Véase el [informe léxico B28](benchmark_b28_lexical_exploratory_report.md).
+
+
 ## Límites conocidos
 
 
