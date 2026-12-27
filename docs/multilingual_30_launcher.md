@@ -10,6 +10,15 @@ por separado y el modelo debe encontrarse en una ruta local explicita. Los
 archivos de entrada, el corpus reconstruido y el inventario se comprueban antes
 de evaluar; el corpus se compara byte a byte antes de cargar recuperadores.
 
+El preflight de contexto de este flujo requiere la rama
+`feature/neural-retrieval-evaluation`, un SHA completo aprobado que coincida
+con HEAD, el indice y el arbol limpios, y el interprete neuronal dedicado.
+La excepcion de usar `main` corresponde solo al flujo separado de 60 consultas.
+Este control de rama y contexto no aprueba el candidato, el inventario ni la
+ejecucion. Es independiente del requisito de red: para 30 se deben contar los
+intentos a nivel del sistema y abortar ante cualquiera; las variables offline
+y la guardia Python no demuestran `network_attempts=0`.
+
 Valida 30 consultas, diez familias trilingues y las cuotas de categoria, tipo
 y relacion. Para `joint_requirements`, cada parte debe asociarse a exactamente
 un ID y la union de los IDs de las partes debe ser el conjunto etiquetado.

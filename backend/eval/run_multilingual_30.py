@@ -9,6 +9,8 @@ import json
 import logging
 import math
 import os
+import re
+import subprocess
 import sys
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
@@ -31,6 +33,29 @@ LANGUAGES = {"es": 10, "en": 10, "ru": 10}
 CATEGORIES = {"migracion", "academico", "vivienda", "salud", "vida_diaria"}
 TYPES = {"directa": 6, "reformulada": 2, "multidestino": 2}
 RELATIONS = {"single": 8, "alternative_answers": 1, "joint_requirements": 1}
+EXECUTION_BRANCH = "feature/neural-retrieval-evaluation"
+
+
+def _verify_execution_context_30(approved_sha: str) -> None:
+    if os.name != "nt" or os.path.normcase(os.path.abspath(sys.executable)) != os.path.normcase(
+        os.path.abspath(str(shared.NEURAL_PYTHON))
+    ):
+        raise RuntimeError("The dedicated Windows neural evaluation interpreter is required")
+    if not isinstance(approved_sha, str) or not re.fullmatch(r"[0-9a-f]{40}", approved_sha):
+        raise ValueError("A separately approved full execution commit SHA is required")
+
+    def git(*args: str) -> str:
+        return subprocess.run(
+            ["git", *args], cwd=shared._ROOT, check=True, capture_output=True, text=True
+        ).stdout.strip()
+
+    if git("branch", "--show-current") != EXECUTION_BRANCH:
+        raise ValueError("Branch differs from the required 30-query evaluation branch")
+    if git("rev-parse", "HEAD") != approved_sha:
+        raise ValueError("HEAD differs from the separately approved execution SHA")
+    if git("status", "--porcelain=v1", "--untracked-files=all"):
+        raise ValueError("The execution worktree and index must be clean")
+    subprocess.run(["git", "diff", "--check"], cwd=shared._ROOT, check=True)
 
 
 def _validate_metadata(item):
@@ -316,7 +341,7 @@ def _validate_staged_trace_csv(path, report):
 def run(args: argparse.Namespace) -> Path:
     if not args.accept_model_inventory:
         raise ValueError("Explicit acceptance of the model inventory is required")
-    shared._verify_execution_context(args.approved_execution_sha)
+    _verify_execution_context_30(args.approved_execution_sha)
     candidate, snapshot, protocol = Path(args.candidate), Path(args.snapshot), Path(args.protocol)
     model, inventory, output = Path(args.model_snapshot), Path(args.model_inventory), Path(args.output)
     for path in (candidate, snapshot, protocol, model, inventory, output):

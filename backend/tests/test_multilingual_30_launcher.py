@@ -3,7 +3,10 @@
 import csv
 import hashlib
 import json
+import os
 import socket
+import subprocess
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -12,9 +15,40 @@ import pytest
 from eval import run_multilingual_30 as launcher
 from eval.benchmark import BenchmarkItem
 
+_verify_execution_context_30 = launcher._verify_execution_context_30
+_APPROVED_EXECUTION_SHA = "a" * 40
+
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def mock_execution_context(
+    monkeypatch, *, branch="feature/neural-retrieval-evaluation",
+    head=_APPROVED_EXECUTION_SHA, status="", fail_on=None,
+):
+    monkeypatch.setattr(
+        launcher, "os", SimpleNamespace(name="nt", path=os.path)
+    )
+    monkeypatch.setattr(launcher.shared, "NEURAL_PYTHON", Path(sys.executable))
+    calls = []
+
+    def fake_run(command, **kwargs):
+        git_args = tuple(command[1:])
+        calls.append(git_args)
+        assert kwargs["cwd"] == launcher.shared._ROOT
+        assert kwargs["check"] is True
+        if git_args == fail_on:
+            raise subprocess.CalledProcessError(1, command)
+        values = {
+            ("branch", "--show-current"): branch,
+            ("rev-parse", "HEAD"): head,
+            ("status", "--porcelain=v1", "--untracked-files=all"): status,
+        }
+        return SimpleNamespace(stdout=values.get(git_args, ""))
+
+    monkeypatch.setattr(launcher.subprocess, "run", fake_run)
+    return calls
 
 
 def make_item(relation, ids, parts=None):
@@ -129,10 +163,107 @@ def scenario(tmp_path, monkeypatch):
             ],
         )
 
-    monkeypatch.setattr(launcher.shared, "_verify_execution_context", lambda _sha: None)
+    monkeypatch.setattr(launcher, "_verify_execution_context_30", lambda _sha: None)
     monkeypatch.setattr(launcher.shared, "_build_corpus", build_corpus)
     monkeypatch.setattr(launcher.shared, "_build_method", build_method)
     return SimpleNamespace(args=args, calls=calls, chunks=chunks, candidate=candidate)
+
+
+def test_execution_context_30_accepts_authorized_branch_and_head(monkeypatch):
+    calls = mock_execution_context(monkeypatch)
+    _verify_execution_context_30(_APPROVED_EXECUTION_SHA)
+    assert calls == [
+        ("branch", "--show-current"),
+        ("rev-parse", "HEAD"),
+        ("status", "--porcelain=v1", "--untracked-files=all"),
+        ("diff", "--check"),
+    ]
+
+
+@pytest.mark.parametrize(
+    "branch",
+    ["main", "another-branch", ""],
+    ids=["main-rejected", "wrong-branch", "detached-head"],
+)
+def test_execution_context_30_rejects_wrong_or_detached_branch(monkeypatch, branch):
+    calls = mock_execution_context(monkeypatch, branch=branch)
+    with pytest.raises(ValueError, match="branch"):
+        _verify_execution_context_30(_APPROVED_EXECUTION_SHA)
+    assert calls == [("branch", "--show-current")]
+
+
+def test_execution_context_30_rejects_head_different_from_approved_sha(monkeypatch):
+    calls = mock_execution_context(monkeypatch, head="b" * 40)
+    with pytest.raises(ValueError, match="HEAD"):
+        _verify_execution_context_30(_APPROVED_EXECUTION_SHA)
+    assert calls == [("branch", "--show-current"), ("rev-parse", "HEAD")]
+
+
+@pytest.mark.parametrize("approved_sha", [None, "", "a" * 7])
+def test_execution_context_30_rejects_absent_or_abbreviated_sha(monkeypatch, approved_sha):
+    calls = mock_execution_context(monkeypatch)
+    with pytest.raises(ValueError, match="full execution commit SHA"):
+        _verify_execution_context_30(approved_sha)
+    assert calls == []
+
+
+@pytest.mark.parametrize(
+    "status", ["A  staged.txt", " M unstaged.txt", "?? untracked.txt"]
+)
+def test_execution_context_30_rejects_dirty_index_or_worktree(monkeypatch, status):
+    calls = mock_execution_context(monkeypatch, status=status)
+    with pytest.raises(ValueError, match="clean"):
+        _verify_execution_context_30(_APPROVED_EXECUTION_SHA)
+    assert calls == [
+        ("branch", "--show-current"),
+        ("rev-parse", "HEAD"),
+        ("status", "--porcelain=v1", "--untracked-files=all"),
+    ]
+
+
+def test_execution_context_30_rejects_wrong_interpreter_before_git(monkeypatch):
+    calls = mock_execution_context(monkeypatch)
+    monkeypatch.setattr(
+        launcher.shared, "NEURAL_PYTHON", Path(sys.executable).with_name("other-python.exe")
+    )
+    with pytest.raises(RuntimeError, match="dedicated Windows neural evaluation interpreter"):
+        _verify_execution_context_30(_APPROVED_EXECUTION_SHA)
+    assert calls == []
+
+
+@pytest.mark.parametrize(
+    "failed_command",
+    [
+        ("branch", "--show-current"),
+        ("rev-parse", "HEAD"),
+        ("status", "--porcelain=v1", "--untracked-files=all"),
+        ("diff", "--check"),
+    ],
+)
+def test_execution_context_30_propagates_git_failures(monkeypatch, failed_command):
+    calls = mock_execution_context(monkeypatch, fail_on=failed_command)
+    with pytest.raises(subprocess.CalledProcessError):
+        _verify_execution_context_30(_APPROVED_EXECUTION_SHA)
+    assert calls[-1] == failed_command
+
+
+def test_run_rejects_context_before_loading_candidate_or_retrievers(
+    scenario, monkeypatch
+):
+    calls = mock_execution_context(monkeypatch, branch="main")
+    monkeypatch.setattr(
+        launcher, "_verify_execution_context_30", _verify_execution_context_30
+    )
+
+    def unexpected(*_args, **_kwargs):
+        raise AssertionError("Candidate loading or retriever construction started")
+
+    monkeypatch.setattr(launcher, "load_benchmark", unexpected)
+    monkeypatch.setattr(launcher.shared, "_build_corpus", unexpected)
+    monkeypatch.setattr(launcher.shared, "_build_method", unexpected)
+    with pytest.raises(ValueError, match="branch"):
+        launcher.run(scenario.args)
+    assert calls == [("branch", "--show-current")]
 
 
 def test_success_publishes_scores_and_redacted_traces(scenario):
